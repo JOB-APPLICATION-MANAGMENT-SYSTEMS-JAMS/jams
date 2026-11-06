@@ -18,7 +18,7 @@ export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttribute
       <input
         ref={ref}
         className={cn(
-          "glass-input h-10 w-full rounded-xl px-3.5 text-sm text-foreground placeholder:text-muted-foreground",
+          "h-10 w-full rounded-[10px] border border-input bg-white px-3.5 text-[13px] text-foreground placeholder:text-muted-foreground dark:bg-card",
           "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
           className
         )}
@@ -55,7 +55,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, React.TextareaHTML
       <textarea
         ref={ref}
         className={cn(
-          "glass-input min-h-[96px] w-full rounded-xl px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground",
+          "min-h-[96px] w-full rounded-[10px] border border-input bg-white px-3.5 py-2.5 text-[13px] text-foreground placeholder:text-muted-foreground dark:bg-card",
           "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
           className
         )}
@@ -70,7 +70,7 @@ export const Select = React.forwardRef<HTMLSelectElement, React.SelectHTMLAttrib
     return (
       <select
         ref={ref}
-        className={cn("glass-input h-10 w-full cursor-pointer rounded-xl px-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-ring", className)}
+        className={cn("h-10 w-full cursor-pointer rounded-[10px] border border-input bg-white px-3 text-[13px] text-foreground focus-visible:outline-2 focus-visible:outline-ring dark:bg-card", className)}
         {...props}
       >
         {children}
@@ -80,5 +80,5 @@ export const Select = React.forwardRef<HTMLSelectElement, React.SelectHTMLAttrib
 );
 
 export function Label({ className, ...props }: React.LabelHTMLAttributes<HTMLLabelElement>) {
-  return <label className={cn("mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground", className)} {...props} />;
+  return <label className={cn("mb-1.5 block text-[11px] font-semibold text-muted-foreground", className)} {...props} />;
 }

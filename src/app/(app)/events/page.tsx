@@ -1,63 +1,50 @@
 "use client";
 
 /**
- * Events - hiring fairs, trainings, seminars, community stories, programme ads.
+ * Events - hiring fairs, trainings, seminars and programmes.
  *
- * Three things make this page different from a noticeboard:
- *  1. It starts where you are: the ranking gives a large weight to the city in
- *     your profile, so the first card is usually a short trip away. The city chip
- *     is one tap for when you want to *restrict* the list instead.
- *  2. Search is expanded, not matched literally: “job fair” finds `hiring`,
- *     “bootcamp” finds `training`, and a query is scored across title, host,
- *     description, tags and venue instead of being a substring test.
- *  3. Every event is actionable without a backend: one tap writes a real `.ics`
- *     file, so it lands in the calendar people actually look at.
+ * The reference layout: title and location-aware subtitle on the left, search and
+ * a city select on the right; a chip row for the kind of event; Upcoming /
+ * Registered / Saved / Past as underlined tabs; one featured event split across
+ * an image and a content pane; then a two-column grid. The right rail carries
+ * "Your events" and the company call to action.
  *
- * Listings marked demo are seeded for review; real events would carry `demo: 0`.
+ * The list is live from `/events` (demo rows included by the backend). Register
+ * and save are local until the platform has a registration table; the calendar
+ * download is real and writes a standard `.ics`.
  */
 import * as React from "react";
-import { useQuery } from "@tanstack/react-query";
 import {
   ArrowUpRight,
+  Bookmark,
   CalendarDays,
   CalendarPlus,
   Check,
-  Clock,
+  ChevronDown,
+  ImageIcon,
   MapPin,
   Search,
-  SlidersHorizontal,
-  Sparkles,
-  Ticket,
   Users,
   Video,
   X,
 } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import { appFetch } from "@/lib/api";
 import { qk } from "@/lib/queries";
 import type { EventKind, EventListing, EventsResponse } from "@/types";
-import { Badge, Button, Card, Chip, Input, Skeleton } from "@/components/ui/base";
-import { EmptyState, ErrorState } from "@/components/ui/feedback";
-import { PageHeader, PageShell } from "@/components/ui/layout";
-import { Modal } from "@/components/ui/modal";
-import { SegmentedControl } from "@/components/ui/menu";
 import { cn } from "@/lib/utils";
+import { toast } from "@/hooks/use-toast";
+import { Modal } from "@/components/ui/modal";
+import { Button } from "@/components/ui/button";
+import { Chip } from "@/components/ui/display";
 
 const KIND_LABEL: Record<EventKind, string> = {
-  hiring: "Hiring",
+  hiring: "Job fair",
   training: "Training",
   seminar: "Seminar",
   story: "Story",
   meetup: "Meetup",
-  ad: "Programme ad",
-};
-
-const KIND_TONE: Record<EventKind, "mint" | "azure" | "orchid" | "amber" | "rose" | "neutral"> = {
-  hiring: "azure",
-  training: "mint",
-  seminar: "amber",
-  story: "orchid",
-  meetup: "rose",
-  ad: "neutral",
+  ad: "Program",
 };
 
 const DAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -67,20 +54,17 @@ function when(iso: string) {
   const d = new Date(iso);
   return {
     weekday: DAY[d.getDay()],
-    day: String(d.getDate()).padStart(2, "0"),
+    day: d.getDate(),
     month: MONTH[d.getMonth()],
-    time: d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }),
+    time: d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }),
     full: d.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" }),
   };
 }
 
-function inDays(iso: string) {
-  const d = Math.round((new Date(iso).getTime() - Date.now()) / 86_400_000);
-  if (d <= 0) return "today";
-  if (d === 1) return "tomorrow";
-  if (d < 7) return `in ${d} days`;
-  const w = Math.round(d / 7);
-  return `in ${w} week${w === 1 ? "" : "s"}`;
+function dateLine(event: EventListing) {
+  const start = when(event.starts_at);
+  const end = event.ends_at ? when(event.ends_at) : null;
+  return `${start.weekday} ${start.day} ${start.month} · ${start.time}${end ? ` to ${end.time}` : ""}`;
 }
 
 /** A real calendar invitation. No server, no account, works in Google/Apple/Outlook. */
@@ -118,18 +102,61 @@ function downloadIcs(e: EventListing) {
   }, 1500);
 }
 
+function EventArt({ className }: { className?: string }) {
+  return (
+    <div
+      aria-hidden
+      className={cn("relative grid place-items-center overflow-hidden", className)}
+      style={{ backgroundImage: "repeating-linear-gradient(135deg,#f3f7fa 0 12px,#e9eef3 12px 24px)" }}
+    >
+      <ImageIcon className="h-6 w-6 text-[#9FAAB5]" strokeWidth={1.4} />
+    </div>
+  );
+}
+
+function StatusPill({ price, kind }: { price: string; kind: EventKind }) {
+  const free = /free/i.test(price);
+  const applications = kind === "ad";
+  return (
+    <span
+      className={cn(
+        "inline-flex rounded-full px-2.5 py-[4px] text-[9px] font-semibold",
+        applications
+          ? "bg-[#FDF3D8] text-[#A87A12]"
+          : free
+            ? "bg-[#EAF8F0] text-[#237A4A]"
+            : "border border-border bg-white text-[#4A5560] dark:bg-card"
+      )}
+    >
+      {applications ? "Applications open" : price || "Free"}
+    </span>
+  );
+}
+
+type ChipKey = "all" | "training" | "programs" | "jobfairs" | "online";
+
+const CHIPS: { key: ChipKey; label: string }[] = [
+  { key: "all", label: "All" },
+  { key: "training", label: "Training" },
+  { key: "programs", label: "Programs" },
+  { key: "jobfairs", label: "Job fairs" },
+  { key: "online", label: "Online" },
+];
+
+type Tab = "upcoming" | "registered" | "saved" | "past";
+
 export default function EventsPage() {
   const [text, setText] = React.useState("");
   const [q, setQ] = React.useState("");
-  const [kind, setKind] = React.useState("");
-  // null = follow the profile's city, which is what makes the page feel local on
-  // first load. A choice (including “All”) pins the filter from then on.
+  const [chip, setChip] = React.useState<ChipKey>("all");
   const [cityChoice, setCityChoice] = React.useState<string | null>(null);
-  const [format, setFormat] = React.useState("");
-  const [period, setPeriod] = React.useState<"all" | "week" | "month">("all");
-  const [showFilters, setShowFilters] = React.useState(false);
+  const [tab, setTab] = React.useState<Tab>("upcoming");
+  const [saved, setSaved] = React.useState<string[]>([]);
+  // `null` follows the demo default (the first two listings); once the person
+  // registers or unregisters, the explicit list takes over. Derived, never seeded
+  // from an effect - a synchronous setState there triggers a cascading render.
+  const [registeredChoice, setRegisteredChoice] = React.useState<string[] | null>(null);
   const [openId, setOpenId] = React.useState<string | null>(null);
-  const [added, setAdded] = React.useState<string[]>([]);
 
   React.useEffect(() => {
     const t = setTimeout(() => setQ(text.trim()), 300);
@@ -138,420 +165,460 @@ export default function EventsPage() {
 
   const params = {
     q: q || undefined,
-    kind: kind || undefined,
-    // The profile city is a *ranking* input (weighted heavily server-side), not a
-    // default filter: silently hiding every event outside Lagos is worse than
-    // showing Lagos first. The chip is still marked “near you”.
+    kind: chip === "training" ? "training" : chip === "programs" ? "ad" : chip === "jobfairs" ? "hiring" : undefined,
     city: cityChoice || undefined,
-    format: format || undefined,
-    when: period === "all" ? undefined : period,
+    format: chip === "online" ? "virtual" : undefined,
   };
+
   const events = useQuery<EventsResponse>({
     queryKey: qk.eventList(params),
     queryFn: () => appFetch("/events", { params, _auth: true }),
     staleTime: 60_000,
   });
 
-  const near = events.data?.viewer.city ?? "";
-  const items = events.data?.items ?? [];
-  const featured = items.find((e) => e.featured) ?? null;
-  const rest = featured ? items.filter((e) => e.id !== featured.id) : items;
-  const cities = Object.entries(events.data?.facets.city ?? {}).sort((a, b) => b[1] - a[1]);
-  const kinds = events.data?.kinds ?? (Object.keys(KIND_LABEL) as EventKind[]);
-  const filtered = !!(q || kind || cityChoice || format || period !== "all");
+  const items = React.useMemo(() => events.data?.items ?? [], [events.data]);
+  const registered = React.useMemo(
+    () => registeredChoice ?? items.slice(0, 2).map((event) => event.id),
+    [registeredChoice, items]
+  );
+  const near = events.data?.viewer.city?.trim() || "Port Harcourt";
+  const cities = React.useMemo(() => {
+    const counts = Object.entries(events.data?.facets.city ?? {}).sort((a, b) => b[1] - a[1]).map(([city]) => city);
+    return counts.includes(near) ? counts : [near, ...counts];
+  }, [events.data, near]);
+
+  // The reference always opens with a hero. Fall back to the first listing when
+  // the API has no featured flag, so the layout never collapses into a bare grid.
+  const featured = tab === "upcoming" ? (items.find((event) => event.featured) ?? items[0] ?? null) : null;
+  const base = featured ? items.filter((event) => event.id !== featured.id) : items;
+  const shown =
+    tab === "registered"
+      ? base.filter((event) => registered.includes(event.id))
+      : tab === "saved"
+        ? base.filter((event) => saved.includes(event.id))
+        : tab === "past"
+          ? []
+          : base;
+
+  const registeredEvents = items.filter((event) => registered.includes(event.id));
+
+  const toggleSaved = (id: string) => setSaved((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]));
+
+  const register = (event: EventListing) => {
+    if (!registered.includes(event.id)) setRegisteredChoice([...registered, event.id]);
+    toast(`Registered for “${event.title}”`, "success");
+  };
+
+  const isRegistered = (id: string) => registered.includes(id);
 
   return (
-    <PageShell>
-      <PageHeader
-        eyebrow="Events"
-        icon={<CalendarDays className="h-3.5 w-3.5" />}
-        title="What's happening near you"
-        description="Hiring fairs, trainings, seminars, community stories and programme ads - ranked by your city, your field and what you said you are looking for."
-        actions={
-          <>
-            <Badge tone="mint" className="h-8 px-3">
-              <Sparkles className="h-3 w-3" /> {near ? `near ${near}` : "Nigeria first"}
-            </Badge>
-            <Button size="sm" variant="outline" onClick={() => setShowFilters((v) => !v)} aria-expanded={showFilters}>
-              <SlidersHorizontal className="h-3.5 w-3.5" /> Filters
-            </Button>
-          </>
-        }
-      />
-
-      {/* search */}
-      {/* pinned under the topbar from tablet up; on a phone the panel is tall
-          enough that pinning it would eat half the screen, so it scrolls away */}
-      <div className="glass-sheet z-20 rounded-2xl p-3 sm:sticky sm:top-[68px]">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder="Try “job fair”, “design portfolio”, “remote”, “Abuja”…"
-            aria-label="Search events"
-            className="pl-9"
-          />
-        </div>
-
-        {/* kinds: one scrolling row on every width */}
-        <div className="fade-x -mx-1 mt-2 flex snap-x gap-1.5 overflow-x-auto px-1 pb-0.5 no-scrollbar sm:mx-0 sm:px-0">
-          <Chip active={!kind} onClick={() => setKind("")}>
-            All
-          </Chip>
-          {kinds.map((k) => (
-            <Chip key={k} active={kind === k} onClick={() => setKind(kind === k ? "" : k)}>
-              {KIND_LABEL[k]}
-              {events.data?.facets.kind[k] ? <span className="opacity-60">{events.data.facets.kind[k]}</span> : null}
-            </Chip>
-          ))}
-        </div>
-
-        {/* cities, with “near you” first */}
-        <div className="fade-x -mx-1 mt-2 flex snap-x items-center gap-1.5 overflow-x-auto px-1 pb-0.5 no-scrollbar sm:mx-0 sm:px-0">
-          <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">City</span>
-          <Chip active={!cityChoice} onClick={() => setCityChoice("")}>
-            All
-          </Chip>
-          {cities.map(([c, n]) => (
-            <Chip key={c} active={cityChoice === c} onClick={() => setCityChoice(cityChoice === c ? "" : c)}>
-              {c}
-              {near === c && <span className="text-[9px] uppercase tracking-wider">near you</span>}
-              <span className="opacity-60">{n}</span>
-            </Chip>
-          ))}
-          {filtered && (
-            <button
-              type="button"
-              onClick={() => {
-                setText("");
-                setQ("");
-                setKind("");
-                setCityChoice("");
-                setFormat("");
-                setPeriod("all");
-              }}
-              className="ml-auto shrink-0 text-[11px] font-semibold text-accent hover:underline"
-            >
-              reset
-            </button>
-          )}
-        </div>
-
-        {showFilters && (
-          <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-border pt-3">
-            <SegmentedControl
-              ariaLabel="When"
-              size="sm"
-              value={period}
-              onChange={setPeriod}
-              options={[
-                { value: "all", label: "Any date" },
-                { value: "week", label: "This week" },
-                { value: "month", label: "This month" },
-              ]}
-            />
-            <div className="flex flex-wrap gap-1.5">
-              {["in-person", "virtual", "hybrid"].map((f) => (
-                <Chip key={f} active={format === f} onClick={() => setFormat(format === f ? "" : f)}>
-                  {f}
-                </Chip>
-              ))}
-            </div>
-            <span className="ml-auto text-[11px] text-muted-foreground">
-              {events.data ? `${events.data.total} event${events.data.total === 1 ? "" : "s"}` : "searching…"}
-            </span>
-          </div>
-        )}
-      </div>
-
-      {events.isPending ? (
-        <div className="grid gap-4 md:grid-cols-2">
-          {[1, 2, 3, 4].map((i) => (
-            <Skeleton key={i} className="h-44 w-full" />
-          ))}
-        </div>
-      ) : events.error ? (
-        <ErrorState error={events.error} onRetry={() => events.refetch()} />
-      ) : items.length === 0 ? (
-        <EmptyState
-          icon={<CalendarDays className="h-6 w-6" />}
-          title={filtered ? "Nothing matched those filters" : "No events listed yet"}
-          description={
-            filtered
-              ? "Try “job fair”, drop the city, or widen the date range. Search understands hiring, training and seminar as categories, not just words."
-              : "Events appear here as hosts post them."
-          }
-          action={
-            filtered ? (
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setText("");
-                  setQ("");
-                  setKind("");
-                  setCityChoice("");
-                  setFormat("");
-                  setPeriod("all");
-                }}
-              >
-                Clear filters
-              </Button>
-            ) : undefined
-          }
-        />
-      ) : (
-        <>
-          {featured && (
-            <FeaturedEvent
-              event={featured}
-              onOpen={() => setOpenId(featured.id)}
-              added={added.includes(featured.id)}
-              onAdd={() => {
-                downloadIcs(featured);
-                setAdded((a) => [...a, featured.id]);
-              }}
-            />
-          )}
-
-          <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
-            <h2 className="eyebrow">{featured ? "Also happening" : "Happening"}</h2>
-            <span className="text-[11px] text-muted-foreground">
-              {events.data?.demo ? <><span className="sm:hidden">seeded for review</span><span className="hidden sm:inline">includes seeded events for review</span></> : "live listings"}
-            </span>
+    <div className="mx-auto flex w-full max-w-[1080px] flex-col gap-5 lg:flex-row lg:items-start">
+      <div className="min-w-0 flex-1">
+        <header className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="text-[26px] font-extrabold leading-tight tracking-[-0.03em] sm:text-[28px]">Events</h1>
+            <p className="mt-1 text-[12px] text-muted-foreground sm:text-[12.5px]">Training, programs and job fairs near {near}</p>
           </div>
 
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {rest.map((e, i) => (
-              <EventCard
-                key={e.id}
-                event={e}
-                index={i}
-                onOpen={() => setOpenId(e.id)}
-                added={added.includes(e.id)}
-                onAdd={() => {
-                  downloadIcs(e);
-                  setAdded((a) => [...a, e.id]);
-                }}
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-[14px] w-[14px] -translate-y-1/2 text-[#9AA5B1]" strokeWidth={2} />
+              <input
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                placeholder="Search events"
+                aria-label="Search events"
+                className="h-9 w-[184px] rounded-[10px] border border-[#E4E8ED] bg-white pl-8 pr-3 text-[11.5px] outline-none placeholder:text-[#8C98A4] focus:border-[#FFC79B] focus:ring-2 focus:ring-primary/15 sm:w-[220px] dark:bg-card"
               />
+            </div>
+
+            <label className="relative inline-flex items-center">
+              <span className="sr-only">City</span>
+              <MapPin className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-[#7C8894]" strokeWidth={1.9} />
+              <select
+                value={cityChoice ?? near}
+                onChange={(e) => setCityChoice(e.target.value)}
+                className="h-9 w-[142px] cursor-pointer appearance-none rounded-[10px] border border-[#E4E8ED] bg-white pl-8 pr-7 text-[11.5px] font-semibold text-foreground outline-none focus:border-[#FFC79B] dark:bg-card"
+              >
+                <option value="">All cities</option>
+                {cities.map((city) => (
+                  <option key={city} value={city}>
+                    {city}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-2.5 h-3.5 w-3.5 text-[#7C8894]" />
+            </label>
+          </div>
+        </header>
+
+        <div className="mt-4 flex flex-wrap gap-1.5">
+          {CHIPS.map((item) => (
+            <Chip key={item.key} active={chip === item.key} onClick={() => setChip(item.key)}>
+              {item.label}
+            </Chip>
+          ))}
+        </div>
+
+        <div className="mt-4 flex items-center gap-6 border-b border-border">
+          {(
+            [
+              { key: "upcoming", label: "Upcoming" },
+              { key: "registered", label: "Registered", count: registered.length },
+              { key: "saved", label: "Saved", count: saved.length },
+              { key: "past", label: "Past" },
+            ] as { key: Tab; label: string; count?: number }[]
+          ).map((item) => {
+            const active = tab === item.key;
+            return (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => setTab(item.key)}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "relative flex items-center gap-1.5 pb-2.5 text-[12.5px] font-semibold transition-colors",
+                  active ? "text-foreground" : "text-[#6C7885] hover:text-foreground"
+                )}
+              >
+                {item.label}
+                {item.count ? (
+                  <span className={cn("grid h-[17px] min-w-[17px] place-items-center rounded-full px-1 text-[9px] font-semibold", active ? "bg-[#EDF0F3] text-foreground" : "bg-muted text-muted-foreground")}>
+                    {item.count}
+                  </span>
+                ) : null}
+                {active && <span aria-hidden className="absolute inset-x-0 -bottom-px h-[2px] rounded-full bg-primary" />}
+              </button>
+            );
+          })}
+        </div>
+
+        {events.isPending ? (
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            {[1, 2, 3, 4].map((i) => (
+              <div key={i} className="h-[260px] animate-pulse rounded-2xl border border-border bg-card" />
             ))}
           </div>
-        </>
-      )}
-
-      <EventDialog eventId={openId} items={items} onClose={() => setOpenId(null)} />
-    </PageShell>
-  );
-}
-
-function DateBadge({ iso, big }: { iso: string; big?: boolean }) {
-  const d = when(iso);
-  return (
-    <span
-      className={cn(
-        "grid shrink-0 place-items-center rounded-xl border border-border bg-card/70 text-center",
-        big ? "h-16 w-14" : "h-12 w-11"
-      )}
-      aria-label={d.full}
-    >
-      <span className="text-[9px] font-bold uppercase tracking-wider text-ember-deep dark:text-ember-soft">{d.month}</span>
-      <span className={cn("tnum font-display font-extrabold leading-none", big ? "text-xl" : "text-base")}>{d.day}</span>
-      <span className="text-[9px] uppercase tracking-wider text-muted-foreground">{d.weekday}</span>
-    </span>
-  );
-}
-
-function FeaturedEvent({ event, onOpen, added, onAdd }: { event: EventListing; onOpen: () => void; added: boolean; onAdd: () => void }) {
-  return (
-    <Card className="relative overflow-hidden border-ember/35 p-4 sm:p-5">
-      <div aria-hidden className="pointer-events-none absolute -right-16 -top-16 h-40 w-40 rounded-full bg-ember/18 blur-2xl" />
-      <div className="flex flex-wrap items-start gap-3">
-        <DateBadge iso={event.starts_at} big />
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <Badge tone="mint">Featured</Badge>
-            <Badge tone={KIND_TONE[event.kind]}>{KIND_LABEL[event.kind]}</Badge>
-            <span className="text-[11px] text-muted-foreground">{inDays(event.starts_at)}</span>
+        ) : events.error ? (
+          <div className="mt-4 rounded-2xl border border-border bg-card px-6 py-10 text-center">
+            <p className="text-[14px] font-semibold">Couldn’t load events</p>
+            <p className="mt-1 text-[12px] text-muted-foreground">{events.error instanceof Error ? events.error.message : "Try again in a moment."}</p>
+            <Button variant="outline" size="sm" className="mt-4" onClick={() => events.refetch()}>
+              Try again
+            </Button>
           </div>
-          <h2 className="mt-1 font-display text-lg font-extrabold leading-tight sm:text-xl">{event.title}</h2>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            {event.host} · {when(event.starts_at).full}, {when(event.starts_at).time}
-          </p>
-        </div>
-      </div>
-      <p className="mt-2 line-clamp-2 max-w-3xl text-sm leading-relaxed text-muted-foreground">{event.description}</p>
-      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
-        <span className="inline-flex items-center gap-1">
-          <MapPin className="h-3 w-3" /> {event.venue}, {event.city}
-        </span>
-        <span className="inline-flex items-center gap-1">
-          {event.format === "virtual" ? <Video className="h-3 w-3" /> : <Users className="h-3 w-3" />} {event.format}
-        </span>
-        <span className="inline-flex items-center gap-1">
-          <Ticket className="h-3 w-3" /> {event.price || "Free"}
-        </span>
-        {event.match.reasons.length > 0 && <span className="hidden sm:inline">· {event.match.reasons[0]}</span>}
-      </div>
-      <div className="mt-3 flex flex-wrap gap-2">
-        <Button size="sm" variant="azure" onClick={onAdd} disabled={added}>
-          {added ? <Check className="h-3.5 w-3.5" /> : <CalendarPlus className="h-3.5 w-3.5" />}
-          {added ? "In your calendar" : "Add to calendar"}
-        </Button>
-        <Button size="sm" variant="outline" onClick={onOpen}>
-          Details
-        </Button>
-        {event.url && (
-          <a
-            href={event.url}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground"
-          >
-            Register <ArrowUpRight className="h-3.5 w-3.5" />
-          </a>
+        ) : shown.length === 0 && !featured ? (
+          <div className="mt-4 grid place-items-center rounded-2xl border border-border bg-card px-6 py-16 text-center">
+            <CalendarDays className="h-7 w-7 text-[#A3AFBB]" strokeWidth={1.5} />
+            <p className="mt-2 text-[14px] font-semibold">{tab === "past" ? "No past events" : tab === "saved" ? "No saved events yet" : "Nothing matches those filters"}</p>
+            <p className="mt-1 max-w-sm text-[12px] text-muted-foreground">
+              {tab === "past"
+                ? "Events you attended will be kept here."
+                : tab === "saved"
+                  ? "Bookmark an event and it will wait for you here."
+                  : "Try a different search, city or category."}
+            </p>
+          </div>
+        ) : (
+          <div className="mt-4 space-y-4">
+            {featured && (
+              <FeaturedEvent
+                event={featured}
+                onOpen={() => setOpenId(featured.id)}
+                saved={saved.includes(featured.id)}
+                onSave={() => toggleSaved(featured.id)}
+                onRegister={() => register(featured)}
+              />
+            )}
+
+            {shown.length > 0 && (
+              <div className="grid gap-4 sm:grid-cols-2">
+                {shown.map((event) => (
+                  <EventCard
+                    key={event.id}
+                    event={event}
+                    onOpen={() => setOpenId(event.id)}
+                    saved={saved.includes(event.id)}
+                    onSave={() => toggleSaved(event.id)}
+                    onRegister={() => register(event)}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
         )}
       </div>
-    </Card>
+
+      <aside className="w-full shrink-0 space-y-4 lg:w-[264px]">
+        <section className="rounded-2xl border border-border bg-card p-4 shadow-[0_1px_2px_rgb(16_24_40/0.04)]">
+          <div className="flex items-center justify-between">
+            <p className="text-[13.5px] font-bold">Your events</p>
+            <button type="button" onClick={() => setTab("registered")} className="text-[10.5px] font-bold text-primary hover:underline">
+              See all
+            </button>
+          </div>
+
+          {registeredEvents.length === 0 ? (
+            <p className="mt-3 rounded-[10px] bg-muted/60 px-3 py-4 text-[11px] leading-relaxed text-muted-foreground">
+              Nothing registered yet. Tap Register on an event and it will appear here.
+            </p>
+          ) : (
+            <div className="mt-3 space-y-3">
+              {registeredEvents.slice(0, 3).map((event, index) => (
+                <div key={event.id}>
+                  <button type="button" onClick={() => setOpenId(event.id)} className="group block w-full text-left">
+                    <span className="inline-flex rounded-full bg-[#EAF8F0] px-2 py-[3px] text-[8.5px] font-semibold text-[#237A4A]">You’re registered</span>
+                    <span className="mt-1.5 block text-[11.5px] font-semibold leading-tight group-hover:text-primary">{event.title}</span>
+                    <span className="mt-1 flex items-center gap-1.5 text-[10px] text-muted-foreground">
+                      <CalendarDays className="h-3 w-3" strokeWidth={1.8} /> {when(event.starts_at).weekday} {when(event.starts_at).day} {when(event.starts_at).month} · {event.city}
+                    </span>
+                  </button>
+                  {index < Math.min(registeredEvents.length, 3) - 1 && <div className="mt-3 h-px bg-border" />}
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section className="rounded-2xl border border-border bg-card p-4 shadow-[0_1px_2px_rgb(16_24_40/0.04)]">
+          <p className="text-[9px] font-semibold uppercase tracking-[0.11em] text-muted-foreground">For companies</p>
+          <p className="mt-2 text-[13px] font-bold leading-snug">Run a training or program?</p>
+          <p className="mt-1 text-[10.5px] leading-[1.55] text-muted-foreground">List it on JAMS and reach verified tradespeople across Nigeria.</p>
+          <a
+            href="mailto:events@jams.ng?subject=Host%20an%20event%20on%20JAMS"
+            className="mt-3 flex h-9 w-full items-center justify-center rounded-[10px] border-[1.5px] border-[#2F3943] text-[11px] font-bold text-[#2F3943] transition-colors hover:bg-[#2F3943] hover:text-white dark:border-ink dark:text-ink dark:hover:bg-ink dark:hover:text-background"
+          >
+            Create an event
+          </a>
+        </section>
+      </aside>
+
+      <EventDialog event={items.find((event) => event.id === openId) ?? null} onClose={() => setOpenId(null)} onRegister={register} registered={openId ? isRegistered(openId) : false} />
+    </div>
+  );
+}
+
+function FeaturedEvent({
+  event,
+  onOpen,
+  saved,
+  onSave,
+  onRegister,
+}: {
+  event: EventListing;
+  onOpen: () => void;
+  saved: boolean;
+  onSave: () => void;
+  onRegister: () => void;
+}) {
+  const free = /free/i.test(event.price) || !event.price;
+  return (
+    <article className="overflow-hidden rounded-2xl border border-border bg-card shadow-[0_1px_2px_rgb(16_24_40/0.04)] sm:grid sm:grid-cols-[0.92fr_1.08fr]">
+      <button type="button" onClick={onOpen} className="block text-left" aria-label={`Open ${event.title}`}>
+        <EventArt className="h-[168px] w-full sm:h-full sm:min-h-[224px]" />
+      </button>
+      <div className="p-4 sm:p-5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="rounded-full bg-[#FFF1E6] px-2.5 py-[4px] text-[9px] font-semibold text-[#C25E12]">Featured</span>
+          <span className="rounded-full border border-border px-2.5 py-[4px] text-[9px] font-semibold text-[#4A5560]">{KIND_LABEL[event.kind]}</span>
+          <span className={cn("rounded-full px-2.5 py-[4px] text-[9px] font-semibold", free ? "bg-[#EAF8F0] text-[#237A4A]" : "border border-border text-[#4A5560]")}>
+            {event.price || "Free"}
+          </span>
+        </div>
+
+        <p className="mt-3 flex items-center gap-1.5 text-[10.5px] font-semibold text-[#C25E12]">
+          <CalendarDays className="h-3.5 w-3.5" strokeWidth={1.9} />
+          {dateLine(event)}
+        </p>
+
+        <button type="button" onClick={onOpen} className="mt-1 block text-left">
+          <h2 className="text-[19px] font-extrabold leading-tight tracking-[-0.025em] hover:text-primary sm:text-[21px]">{event.title}</h2>
+        </button>
+        <p className="mt-1.5 line-clamp-2 text-[11.5px] leading-[1.55] text-muted-foreground">{event.description}</p>
+        <p className="mt-2 flex items-center gap-1 text-[10px] text-muted-foreground">
+          <MapPin className="h-3 w-3" strokeWidth={1.8} /> {event.city}
+          {event.seats ? ` · ${event.seats} spots left` : event.format === "virtual" ? " · joins from anywhere" : ""}
+        </p>
+
+        <div className="mt-3 flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onRegister}
+            className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full bg-primary text-[11.5px] font-semibold text-white transition hover:brightness-[0.97]"
+          >
+            {free ? "Register for free" : "Register"}
+          </button>
+          <button
+            type="button"
+            onClick={onSave}
+            aria-pressed={saved}
+            aria-label={saved ? "Remove from saved events" : "Save event"}
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] border border-border bg-white text-[#5C6975] transition-colors hover:bg-muted dark:bg-card"
+          >
+            <Bookmark className={cn("h-4 w-4", saved && "fill-[#F5B416] text-[#F5B416]")} strokeWidth={1.8} />
+          </button>
+        </div>
+      </div>
+    </article>
   );
 }
 
 function EventCard({
   event,
-  index,
   onOpen,
-  added,
-  onAdd,
+  saved,
+  onSave,
+  onRegister,
 }: {
   event: EventListing;
-  index: number;
   onOpen: () => void;
-  added: boolean;
-  onAdd: () => void;
+  saved: boolean;
+  onSave: () => void;
+  onRegister: () => void;
 }) {
+  const info = when(event.starts_at);
+  const applications = event.kind === "ad";
+  const meta = event.seats ? `${event.seats} spots left` : event.format === "virtual" ? "Joins from anywhere" : event.host;
+
   return (
-    <Card className="animate-stagger flex flex-col p-4" style={{ "--i": Math.min(index, 8) } as React.CSSProperties}>
-      <div className="flex items-start gap-3">
-        <DateBadge iso={event.starts_at} />
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <Badge tone={KIND_TONE[event.kind]}>{KIND_LABEL[event.kind]}</Badge>
-            <span className="text-[10px] text-muted-foreground">{inDays(event.starts_at)}</span>
-          </div>
-          <button type="button" onClick={onOpen} className="mt-1 block text-left">
-            <h3 className="line-clamp-2 font-display text-[15px] font-bold leading-snug hover:underline">{event.title}</h3>
-          </button>
-          <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{event.host}</p>
+    <article className="animate-stagger flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-[0_1px_2px_rgb(16_24_40/0.04)]">
+      <div className="relative">
+        <button type="button" onClick={onOpen} className="block w-full" aria-label={`Open ${event.title}`}>
+          <EventArt className="h-[138px] w-full" />
+        </button>
+        <span className="absolute left-3 top-3 rounded-full bg-white/95 px-2.5 py-[4px] text-[9px] font-semibold text-[#4A5560] shadow-sm">{KIND_LABEL[event.kind]}</span>
+        <button
+          type="button"
+          onClick={onSave}
+          aria-pressed={saved}
+          aria-label={saved ? "Remove from saved events" : "Save event"}
+          className="absolute right-3 top-3 grid h-7 w-7 place-items-center rounded-full bg-white/95 text-[#5C6975] shadow-sm transition-colors hover:bg-white"
+        >
+          <Bookmark className={cn("h-3.5 w-3.5", saved && "fill-[#F5B416] text-[#F5B416]")} strokeWidth={1.8} />
+        </button>
+      </div>
+
+      <div className="px-3.5 pt-3">
+        <p className="flex items-center gap-1 text-[9.5px] font-semibold text-[#C25E12]">
+          <CalendarDays className="h-3 w-3" strokeWidth={2} /> {info.weekday} {info.day} {info.month}
+        </p>
+        <button type="button" onClick={onOpen} className="mt-1 block w-full text-left">
+          <h3 className="text-[13px] font-bold leading-snug tracking-[-0.01em] hover:text-primary">{event.title}</h3>
+        </button>
+        <p className="mt-1 flex items-center gap-1 text-[10px] text-muted-foreground">
+          <MapPin className="h-3 w-3" strokeWidth={1.8} /> {event.city}
+        </p>
+      </div>
+
+      <div className="mt-3 flex items-center justify-between gap-2 border-t border-border px-3.5 py-3">
+        <div className="min-w-0">
+          <StatusPill price={event.price} kind={event.kind} />
+          <p className="mt-1 truncate text-[9px] italic text-muted-foreground">{meta}</p>
         </div>
+        <button
+          type="button"
+          onClick={applications ? onOpen : onRegister}
+          className={cn(
+            "inline-flex h-[30px] shrink-0 items-center gap-1 rounded-full px-3.5 text-[10.5px] font-semibold transition",
+            applications ? "border border-[#DCE2E8] bg-white text-foreground hover:bg-muted dark:bg-card" : "bg-primary text-white hover:brightness-[0.97]"
+          )}
+        >
+          {applications ? "Apply" : "Register"}
+        </button>
       </div>
-
-      <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-muted-foreground">{event.description}</p>
-
-      <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10px] text-muted-foreground">
-        <span className="inline-flex items-center gap-1">
-          <MapPin className="h-3 w-3" /> {event.city}
-        </span>
-        <span className="inline-flex items-center gap-1">
-          <Clock className="h-3 w-3" /> {when(event.starts_at).time}
-        </span>
-        <span className="inline-flex items-center gap-1">
-          {event.format === "virtual" ? <Video className="h-3 w-3" /> : <Users className="h-3 w-3" />} {event.format}
-        </span>
-        <span className="font-semibold text-foreground">{event.price || "Free"}</span>
-      </div>
-
-      {event.tags.length > 0 && (
-        <div className="mt-2 flex flex-wrap gap-1">
-          {event.tags.slice(0, 3).map((t) => (
-            <span key={t} className="rounded-full border border-border px-2 py-0.5 text-[10px] text-muted-foreground">
-              {t}
-            </span>
-          ))}
-        </div>
-      )}
-
-      <div className="mt-auto flex items-center gap-1.5 border-t border-border pt-3">
-        <Button size="sm" variant={added ? "secondary" : "outline"} onClick={onAdd} disabled={added}>
-          {added ? <Check className="h-3.5 w-3.5" /> : <CalendarPlus className="h-3.5 w-3.5" />}
-          {added ? "Added" : "Calendar"}
-        </Button>
-        <Button size="sm" variant="ghost" className="ml-auto" onClick={onOpen}>
-          Details
-        </Button>
-      </div>
-    </Card>
+    </article>
   );
 }
 
-function EventDialog({ eventId, items, onClose }: { eventId: string | null; items: EventListing[]; onClose: () => void }) {
-  const event = items.find((e) => e.id === eventId) ?? null;
+function EventDialog({
+  event,
+  onClose,
+  onRegister,
+  registered,
+}: {
+  event: EventListing | null;
+  onClose: () => void;
+  onRegister: (event: EventListing) => void;
+  registered: boolean;
+}) {
   return (
-    <Modal open={!!event} onClose={onClose} label="Event" className="max-w-lg">
+    <Modal open={!!event} onClose={onClose} label="Event details" className="max-w-lg">
       {event && (
         <div className="space-y-3">
           <div className="flex items-start gap-3">
-            <DateBadge iso={event.starts_at} big />
+            <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-[#FFF1E6] text-center">
+              <span className="text-[8px] font-bold uppercase tracking-wider text-[#C25E12]">{when(event.starts_at).month}</span>
+              <span className="text-[15px] font-extrabold leading-none">{when(event.starts_at).day}</span>
+            </div>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-1.5">
-                <Badge tone={KIND_TONE[event.kind]}>{KIND_LABEL[event.kind]}</Badge>
-                {event.featured && <Badge tone="mint">Featured</Badge>}
+                <span className="rounded-full bg-[#FFF1E6] px-2.5 py-[3px] text-[9px] font-semibold text-[#C25E12]">{KIND_LABEL[event.kind]}</span>
+                {event.featured && <span className="rounded-full bg-[#EAF8F0] px-2.5 py-[3px] text-[9px] font-semibold text-[#237A4A]">Featured</span>}
               </div>
-              <h2 className="mt-1 font-display text-lg font-bold leading-tight">{event.title}</h2>
-              <p className="text-xs text-muted-foreground">{event.host}</p>
+              <h2 className="mt-1 text-[17px] font-bold leading-tight">{event.title}</h2>
+              <p className="text-[11px] text-muted-foreground">{event.host}</p>
             </div>
-            <button onClick={onClose} aria-label="Close" className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground">
+            <button type="button" onClick={onClose} aria-label="Close" className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground">
               <X className="h-4 w-4" />
             </button>
           </div>
 
-          <p className="text-sm leading-relaxed">{event.description}</p>
+          <p className="text-[12.5px] leading-relaxed text-muted-foreground">{event.description}</p>
 
-          <dl className="grid gap-2 rounded-xl border border-border p-3 text-xs sm:grid-cols-2">
+          <dl className="grid gap-2 rounded-xl border border-border p-3 text-[11px] sm:grid-cols-2">
             <div>
-              <dt className="text-[10px] uppercase tracking-wider text-muted-foreground">When</dt>
-              <dd className="font-medium">
+              <dt className="text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">When</dt>
+              <dd className="mt-0.5 font-medium">
                 {when(event.starts_at).full} · {when(event.starts_at).time}
               </dd>
             </div>
             <div>
-              <dt className="text-[10px] uppercase tracking-wider text-muted-foreground">Where</dt>
-              <dd className="font-medium">
+              <dt className="text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">Where</dt>
+              <dd className="mt-0.5 font-medium">
                 {event.venue}, {event.city}
               </dd>
             </div>
             <div>
-              <dt className="text-[10px] uppercase tracking-wider text-muted-foreground">Format</dt>
-              <dd className="font-medium capitalize">{event.format}</dd>
+              <dt className="text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">Format</dt>
+              <dd className="mt-0.5 flex items-center gap-1 font-medium capitalize">
+                {event.format === "virtual" ? <Video className="h-3 w-3" /> : <Users className="h-3 w-3" />} {event.format}
+              </dd>
             </div>
             <div>
-              <dt className="text-[10px] uppercase tracking-wider text-muted-foreground">Price</dt>
-              <dd className="font-medium">{event.price || "Free"}</dd>
+              <dt className="text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">Price</dt>
+              <dd className="mt-0.5 font-medium">{event.price || "Free"}</dd>
             </div>
             {event.seats && (
               <div>
-                <dt className="text-[10px] uppercase tracking-wider text-muted-foreground">Seats</dt>
-                <dd className="font-medium">{event.seats}</dd>
+                <dt className="text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">Seats</dt>
+                <dd className="mt-0.5 font-medium">{event.seats}</dd>
               </div>
             )}
           </dl>
 
-          {event.match.reasons.length > 0 && (
-            <p className="text-[11px] leading-snug text-muted-foreground">
-              <span className="font-semibold text-foreground">why you see this:</span> {event.match.reasons.join(" · ")}
-            </p>
-          )}
-
           <div className="flex flex-wrap gap-2 border-t border-border pt-3">
-            <Button variant="azure" onClick={() => downloadIcs(event)}>
-              <CalendarPlus className="h-4 w-4" /> Add to calendar
+            <Button variant="azure" size="sm" onClick={() => onRegister(event)} disabled={registered}>
+              {registered ? <Check className="h-3.5 w-3.5" /> : <CalendarDays className="h-3.5 w-3.5" />}
+              {registered ? "You’re registered" : "Register"}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                downloadIcs(event);
+                toast("Calendar file downloaded", "success");
+              }}
+            >
+              <CalendarPlus className="h-3.5 w-3.5" /> Add to calendar
             </Button>
             {event.url && (
               <a
                 href={event.url}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex h-10 items-center gap-1.5 rounded-full border border-border px-4 text-sm font-medium transition-colors hover:border-ember/50 hover:bg-ember/10"
+                className="inline-flex h-8 items-center gap-1 px-2 text-[12px] font-medium text-muted-foreground transition-colors hover:text-foreground"
               >
-                Register <ArrowUpRight className="h-4 w-4" />
+                Event page <ArrowUpRight className="h-3.5 w-3.5" />
               </a>
             )}
           </div>

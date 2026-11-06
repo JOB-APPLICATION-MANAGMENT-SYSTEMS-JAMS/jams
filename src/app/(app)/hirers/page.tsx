@@ -33,7 +33,7 @@ import {
 import { appFetch } from "@/lib/api";
 import { qk } from "@/lib/queries";
 import type { HirersResponse, PlatformJob } from "@/types";
-import { Badge, Button, Card, Chip, Input, Label, Select, Skeleton, Textarea } from "@/components/ui/base";
+import { Badge, Button, Card, Chip, Input, Label, SegmentedControl, Select, Skeleton, Textarea } from "@/components/ui/base";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
 import { PageHeader, PageShell } from "@/components/ui/layout";
 import { Modal } from "@/components/ui/modal";
@@ -508,16 +508,27 @@ function PostJobDialog({ open, onClose, profession }: { open: boolean; onClose: 
         </div>
       </div>
 
-      <Button
-        type="button"
-        variant={remote ? "secondary" : "outline"}
-        size="sm"
-        className="mt-3"
-        onClick={() => setRemote((v) => !v)}
-        aria-pressed={remote}
-      >
-        <Wifi className="h-3.5 w-3.5" /> {remote ? "Remote" : "On-site / hybrid"}
-      </Button>
+      {/* a binary choice is a set, not a button that changes its own label: the
+          same two-segment control as every other exclusive choice in JAMS */}
+      <div className="mt-3">
+        <Label>Work arrangement</Label>
+        <SegmentedControl
+          ariaLabel="Work arrangement"
+          value={remote ? "remote" : "onsite"}
+          onChange={(v) => setRemote(v === "remote")}
+          options={[
+            {
+              value: "remote" as const,
+              label: (
+                <>
+                  <Wifi className="h-3.5 w-3.5 shrink-0" /> Remote
+                </>
+              ),
+            },
+            { value: "onsite" as const, label: "On-site / hybrid" },
+          ]}
+        />
+      </div>
 
       <div className="mt-4 flex flex-col-reverse gap-2 border-t border-border pt-3 sm:flex-row sm:items-center sm:justify-end">
         <Button variant="ghost" onClick={onClose}>

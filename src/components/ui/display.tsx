@@ -14,7 +14,16 @@ import { Button } from "./button";
 
 /* -------------------------------- Card --------------------------------- */
 export function Card({ className, interactive, ...props }: React.HTMLAttributes<HTMLDivElement> & { interactive?: boolean }) {
-  return <div className={cn("glass-card rounded-2xl", interactive && "glass-hover cursor-pointer", className)} {...props} />;
+  return (
+    <div
+      className={cn(
+        "rounded-2xl border border-border bg-card shadow-[0_1px_2px_rgb(16_24_40/0.04)]",
+        interactive && "cursor-pointer transition-colors hover:border-ink/15",
+        className
+      )}
+      {...props}
+    />
+  );
 }
 
 /* -------------------------------- Badge -------------------------------- */
@@ -26,12 +35,12 @@ export function Badge({
   /* every tone is a rung of the same hue: the badge reads as a *level* of
      emphasis, and the neutral rung is the only hue-free one (used for "stop"). */
   const tones = {
-    neutral: "bg-muted text-muted-foreground border-border",
-    mint: "bg-ember/14 text-ember-ink dark:text-ember-soft border-ember/35",
-    azure: "bg-ember/16 text-ember-deep dark:text-ember border-ember/45",
-    orchid: "bg-ink/10 text-ink border-ink/25",
-    amber: "bg-ember-soft/22 text-ember-ink dark:text-ember-soft border-ember/30",
-    rose: "bg-ink/8 text-foreground border-ink/30",
+    neutral: "bg-muted text-muted-foreground border-transparent",
+    mint: "bg-[#EAF8F0] text-[#237A4A] border-[#C9EBD8] dark:bg-[#123326] dark:text-[#7FD6A4] dark:border-[#1E4B36]",
+    azure: "bg-[#FFF1E6] text-[#C25E12] border-[#FFDCC2] dark:bg-[#3A2415] dark:text-[#FFB27A] dark:border-[#57351F]",
+    orchid: "bg-[#EEF2F5] text-[#4A5866] border-[#DEE5EB] dark:bg-[#1E262E] dark:text-[#B7C3CE] dark:border-[#2B3640]",
+    amber: "bg-[#FDF6DC] text-[#9A7413] border-[#F2E6BC] dark:bg-[#332B12] dark:text-[#E5C86A] dark:border-[#4A3E1C]",
+    rose: "bg-ink/[0.06] text-foreground border-ink/20",
   };
   return (
     <span
@@ -56,9 +65,9 @@ export function Kbd({ children, className }: { children: React.ReactNode; classN
 }
 
 /* ----------------------------- ProgressBar ----------------------------- */
-export function ProgressBar({ value, className, gradient = true }: { value: number; className?: string; gradient?: boolean }) {
+export function ProgressBar({ value, className, gradient = false }: { value: number; className?: string; gradient?: boolean }) {
   return (
-    <div className={cn("h-2 w-full overflow-hidden rounded-full bg-muted", className)}>
+    <div className={cn("h-1.5 w-full overflow-hidden rounded-full bg-[#EDF0F3] dark:bg-muted", className)}>
       <div
         className={cn("h-full rounded-full transition-[width] duration-700 ease-out", gradient ? "bg-[image:var(--gradient-brand)]" : "bg-primary")}
         style={{ width: `${Math.max(0, Math.min(100, value))}%` }}
@@ -95,12 +104,16 @@ export function Chip({
   onClick,
   title,
   className,
+  tone = "ink",
 }: {
   active?: boolean;
   children: React.ReactNode;
   onClick?: () => void;
   title?: string;
   className?: string;
+  /** active paint: `ink` is the reference's dark filter tab, `soft` the pale
+   *  orange urgency pill. Both are selected states, just at different volumes. */
+  tone?: "ink" | "soft";
 }) {
   return (
     <button
@@ -111,9 +124,13 @@ export function Chip({
       className={cn(
         // 36px on a phone, compact on a mouse: a filter pill is a primary control
         // on touch, and a 27px pill is a coin toss with a thumb.
-        "glass-chip inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold capitalize sm:min-h-0 sm:px-2.5 sm:py-1",
-        "transition-all duration-[var(--dur-2)] ease-[var(--ease-out)] active:scale-[0.97]",
-        !active && "text-muted-foreground hover:border-ember/45 hover:text-foreground",
+        "inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border bg-white px-3 py-1.5 text-[11px] font-semibold dark:bg-card",
+        "transition-all duration-[var(--dur-2)] ease-[var(--ease-out)] active:scale-[0.97] sm:min-h-0 sm:px-3 sm:py-1.5",
+        active && tone === "soft"
+          ? "border-[#FFD3B0] bg-[#FFF1E6] text-[#C25E12] dark:border-[#57351F] dark:bg-[#3A2415] dark:text-[#FFB27A]"
+          : active
+            ? "border-ink bg-ink text-white"
+            : "border-border text-muted-foreground hover:border-ink/20 hover:text-foreground",
         className
       )}
     >

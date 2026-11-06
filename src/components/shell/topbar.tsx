@@ -1,40 +1,46 @@
 "use client";
 
 /**
- * The shell's one navigation surface.
+ * The shell's one navigation surface - redrawn to the reference.
  *
- * Primary destinations are *words*, set in an italic serif: Discover, Higher As,
- * Resume Studio, Events. They sit in the header on desktop and in their own
- * one-hand row on phones, where a thumb can reach them without opening anything.
- *
- * Everything else is secondary and icon-sized: Tracker analytics, Settings, the
- * daily goal, theme and the account menu. There is no second drawer to learn.
+ * A white 72px bar on the cool grey page: brand mark and wordmark at the left,
+ * the four destinations as icon+label pairs with an orange underline for the
+ * current one, a search field, then the orange Post action and the account
+ * cluster at the right. On phones the destinations move to their own scrollable
+ * row underneath, so a thumb can reach them without opening a drawer.
  */
 import * as React from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { BarChart3, CalendarDays, Compass, FileText, HardHat, LogOut, Settings, User } from "lucide-react";
-import { GoalRing } from "./goal-ring";
+import {
+  BarChart3,
+  Bell,
+  Briefcase,
+  CalendarDays,
+  ChevronDown,
+  Compass,
+  FileText,
+  Flame,
+  LogOut,
+  Plus,
+  Search,
+  Settings,
+  User,
+} from "lucide-react";
 import { ThemeToggle } from "./theme-toggle";
 import { qk } from "@/lib/queries";
 import { appFetch } from "@/lib/api";
 import { clearSession } from "@/lib/api/session";
 import { cn } from "@/lib/utils";
 import { ConfirmDialog } from "@/components/ui/feedback";
-import type { Today } from "@/types";
 
 const PRIMARY = [
   { href: "/discover", label: "Discover", icon: Compass },
-  { href: "/higher-as", label: "Higher As", icon: HardHat },
+  { href: "/hirers", label: "Hirers", icon: Briefcase },
   { href: "/studio", label: "Resume Studio", icon: FileText },
   { href: "/events", label: "Events", icon: CalendarDays },
-];
-
-const SECONDARY = [
-  { href: "/analytics", label: "Tracker analytics", icon: BarChart3 },
-  { href: "/settings", label: "Settings", icon: Settings },
 ];
 
 const isActive = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
@@ -44,14 +50,9 @@ export function Topbar() {
   const router = useRouter();
   const [accountOpen, setAccountOpen] = React.useState(false);
   const [confirmOut, setConfirmOut] = React.useState(false);
+  const [text, setText] = React.useState("");
 
-  const { data: today } = useQuery<Today>({
-    queryKey: qk.today(),
-    queryFn: () => appFetch("/streaks/today", { _auth: true }),
-    staleTime: 30_000,
-    refetchInterval: 60_000,
-  });
-  const profile = useQuery<{ identity?: { full_name?: string; name?: string } }>({
+  const profile = useQuery<{ identity?: { full_name?: string; name?: string; headline?: string; location?: string } }>({
     queryKey: qk.profile(),
     queryFn: () => appFetch("/profile", { _auth: true }),
     staleTime: 60_000,
@@ -66,7 +67,13 @@ export function Topbar() {
 
   const email = me.data?.user?.email ?? "";
   const fullName = profile.data?.identity?.full_name?.trim() || profile.data?.identity?.name?.trim() || "";
-  const initial = (fullName.charAt(0) || email.charAt(0) || "?").toUpperCase();
+  const initials =
+    fullName
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase())
+      .join("") || (email.charAt(0) || "?").toUpperCase();
   const isReviewer = me.data?.user?.role === "admin";
 
   React.useEffect(() => {
@@ -83,25 +90,33 @@ export function Topbar() {
     router.push("/auth/login");
   };
 
-  const link = (item: (typeof PRIMARY)[number]) => {
+  const search = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = text.trim();
+    router.push(q ? `/discover/roles?q=${encodeURIComponent(q)}` : "/discover/roles");
+  };
+
+  const link = (item: (typeof PRIMARY)[number], onNavigate?: () => void) => {
     const active = isActive(pathname, item.href);
+    const Icon = item.icon;
     return (
       <Link
         key={item.href}
         href={item.href}
+        onClick={onNavigate}
         aria-current={active ? "page" : undefined}
         className={cn(
-          // 44px under a thumb, 40px under a cursor
-          "nav-script relative flex h-11 shrink-0 items-center whitespace-nowrap px-0.5 text-[17px] leading-none transition-colors duration-[var(--dur-2)] md:h-10",
-          active ? "text-foreground" : "text-muted-foreground hover:text-foreground"
+          "relative flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap text-[12.5px] font-semibold leading-none transition-colors duration-[var(--dur-2)] md:h-[72px] md:text-[13px]",
+          active ? "text-foreground" : "text-[#6C7885] hover:text-foreground"
         )}
       >
+        <Icon className={cn("h-[15px] w-[15px] shrink-0", active ? "text-[#4A5560]" : "text-[#8C98A4]")} strokeWidth={1.9} />
         {item.label}
         <span
           aria-hidden
           className={cn(
-            "absolute inset-x-0 -bottom-0.5 h-px origin-left scale-x-0 bg-[image:var(--gradient-brand)] transition-transform duration-[var(--dur-3)] ease-[var(--ease-out)]",
-            active && "scale-x-100"
+            "absolute inset-x-2 bottom-0 h-[2px] rounded-full bg-primary transition-transform duration-[var(--dur-3)] ease-[var(--ease-out)]",
+            active ? "scale-x-100" : "scale-x-0"
           )}
         />
       </Link>
@@ -110,61 +125,64 @@ export function Topbar() {
 
   return (
     <>
-      <header className="glass-sheet sticky top-0 z-30">
-        <div className="absolute inset-x-0 bottom-0 h-px bg-[image:var(--gradient-brand)] opacity-50" />
-
-        <div className="flex h-14 items-center gap-2 px-3 sm:gap-4 sm:px-5 md:h-16 md:px-6">
+      <header className="sticky top-0 z-30 border-b border-border bg-white">
+        <div className="mx-auto flex h-[72px] w-full max-w-[1080px] items-center gap-3 px-4 sm:px-6">
           <Link href="/discover" className="flex shrink-0 items-center gap-2" aria-label="JAMS home">
-            <Image
-              src="/jams-logo.png"
-              alt=""
-              width={403}
-              height={322}
-              className="h-7 w-auto shrink-0 drop-shadow-[0_6px_16px_rgb(12_12_12/0.2)] dark:drop-shadow-[0_6px_18px_rgb(0_0_0/0.55)] md:h-8"
-            />
-            <span className="font-display text-base font-extrabold tracking-tight md:text-lg">JAMS</span>
+            <Image src="/jams-logo.png" alt="" width={403} height={322} className="h-8 w-auto shrink-0" priority />
+            <span className="text-[17px] font-extrabold leading-none tracking-[-0.035em]">JAMS</span>
           </Link>
 
-          {/* primary destinations, in the header from md up */}
-          <nav aria-label="Primary" className="ml-2 hidden items-center gap-5 md:flex">
-            {PRIMARY.map(link)}
+          <nav aria-label="Primary" className="ml-3 hidden items-stretch gap-6 md:flex">
+            {PRIMARY.map((item) => link(item))}
           </nav>
 
-          <div className="ml-auto flex items-center gap-0.5 sm:gap-1">
-            {today && (
-              <button
-                type="button"
-                onClick={() => router.push("/streaks")}
-                title={`${today.count}/${today.goal} today`}
-                aria-label={`Daily goal, ${today.count} of ${today.goal}`}
-                className="press hidden h-9 items-center justify-center gap-1.5 rounded-full px-1 transition-colors hover:bg-ember/10 sm:flex"
-              >
-                <GoalRing today={today} size={34} />
-                <span className="tnum pr-1 text-[11px] font-bold">
-                  {today.count}/{today.goal}
-                </span>
-              </button>
-            )}
+          <form onSubmit={search} className="ml-auto hidden w-full max-w-[286px] items-center lg:flex" role="search">
+            <div className="relative w-full">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-[15px] w-[15px] -translate-y-1/2 text-[#9AA5B1]" strokeWidth={2} />
+              <input
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                placeholder="Search jobs, skills, trades"
+                aria-label="Search jobs, skills and trades"
+                className="h-9 w-full rounded-full border border-[#E4E8ED] bg-white pl-9 pr-3 text-[12px] text-foreground outline-none transition-colors placeholder:text-[#8C98A4] focus:border-[#FFC79B] focus:ring-2 focus:ring-primary/15"
+              />
+            </div>
+          </form>
 
-            {SECONDARY.map(({ href, label, icon: Icon }) => (
-              <Link
-                key={href}
-                href={href}
-                aria-label={label}
-                title={label}
-                aria-current={isActive(pathname, href) ? "page" : undefined}
-                className={cn(
-                  "press grid h-9 w-9 place-items-center rounded-xl transition-colors",
-                  isActive(pathname, href) ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                )}
-              >
-                <Icon className="h-[18px] w-[18px]" />
-              </Link>
-            ))}
+          <div className="ml-auto flex items-center gap-1 md:ml-3">
+            <Link
+              href="/capture"
+              className="press inline-flex h-9 items-center gap-1.5 rounded-[10px] bg-primary px-4 text-[12.5px] font-bold text-white shadow-[0_6px_16px_-10px_rgba(255,122,24,0.8)] transition hover:brightness-[0.97]"
+            >
+              <Plus className="h-4 w-4" strokeWidth={2.6} />
+              Post
+            </Link>
 
-            <ThemeToggle className="hidden sm:grid" />
+            <Link
+              href="/analytics"
+              aria-label="Tracker analytics"
+              title="Tracker analytics"
+              className={cn(
+                "press hidden h-9 w-9 place-items-center rounded-[10px] transition-colors sm:grid",
+                isActive(pathname, "/analytics") ? "bg-muted text-foreground" : "text-[#5C6975] hover:bg-muted hover:text-foreground"
+              )}
+            >
+              <BarChart3 className="h-[18px] w-[18px]" strokeWidth={1.9} />
+            </Link>
 
-            <div className="relative">
+            <Link
+              href="/inbox-sync"
+              aria-label="Inbox and notifications"
+              title="Inbox and notifications"
+              className="press hidden h-9 w-9 place-items-center rounded-[10px] text-[#5C6975] transition-colors hover:bg-muted hover:text-foreground sm:grid"
+            >
+              <span className="relative">
+                <Bell className="h-[18px] w-[18px]" strokeWidth={1.9} />
+                <span className="absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-primary ring-2 ring-white" />
+              </span>
+            </Link>
+
+            <div className="relative ml-0.5">
               <button
                 type="button"
                 onClick={() => setAccountOpen((v) => !v)}
@@ -172,56 +190,39 @@ export function Topbar() {
                 aria-expanded={accountOpen}
                 aria-label="Account menu"
                 title={fullName || "Account"}
-                className="press ml-0.5 grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full bg-[image:var(--gradient-brand)] font-display text-sm font-extrabold text-primary-foreground shadow-[0_8px_20px_-10px_hsl(var(--ember)/0.9)] transition-transform duration-[var(--dur-3)] ease-[var(--ease-spring)] hover:scale-[1.06]"
+                className="press flex h-9 items-center gap-1 rounded-full pl-0.5 pr-1 transition-colors hover:bg-muted"
               >
-                {initial}
+                <span className="grid h-8 w-8 place-items-center rounded-full bg-[#FFE8D6] text-[10.5px] font-bold text-[#C25E12]">{initials}</span>
+                <ChevronDown className="h-3.5 w-3.5 text-[#7C8894]" />
               </button>
 
               {accountOpen && (
                 <>
-                  <button
-                    type="button"
-                    aria-hidden
-                    tabIndex={-1}
-                    className="fixed inset-0 z-40 cursor-default"
-                    onClick={() => setAccountOpen(false)}
-                  />
-                  <div
-                    role="menu"
-                    aria-label="Account"
-                    className="glass-panel sheet-in absolute right-0 top-11 z-50 w-60 rounded-2xl p-1.5"
-                  >
+                  <button type="button" aria-hidden tabIndex={-1} className="fixed inset-0 z-40 cursor-default" onClick={() => setAccountOpen(false)} />
+                  <div role="menu" aria-label="Account" className="sheet-in absolute right-0 top-11 z-50 w-60 rounded-2xl border border-border bg-white p-1.5 shadow-[0_24px_60px_-24px_rgb(16_24_40/0.35)]">
                     <div className="px-2.5 py-2">
                       <p className="truncate text-[13px] font-semibold">{fullName || "Your account"}</p>
                       <p className="truncate text-[11px] text-muted-foreground">{email}</p>
                     </div>
                     <div className="my-1 h-px bg-border" />
-                    <Link
-                      href="/profile"
-                      role="menuitem"
-                      onClick={() => setAccountOpen(false)}
-                      className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                    >
+                    <Link href="/profile" role="menuitem" onClick={() => setAccountOpen(false)} className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
                       <User className="h-4 w-4" /> View profile
                     </Link>
-                    <Link
-                      href="/settings"
-                      role="menuitem"
-                      onClick={() => setAccountOpen(false)}
-                      className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                    >
+                    <Link href="/streaks" role="menuitem" onClick={() => setAccountOpen(false)} className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+                      <Flame className="h-4 w-4" /> Daily streak
+                    </Link>
+                    <Link href="/settings" role="menuitem" onClick={() => setAccountOpen(false)} className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
                       <Settings className="h-4 w-4" /> Account and preferences
                     </Link>
                     {isReviewer && (
-                      <Link
-                        href="/higher-as/review"
-                        role="menuitem"
-                        onClick={() => setAccountOpen(false)}
-                        className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                      >
+                      <Link href="/higher-as/review" role="menuitem" onClick={() => setAccountOpen(false)} className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
                         <BarChart3 className="h-4 w-4" /> Verification queue
                       </Link>
                     )}
+                    <div className="my-1 flex items-center justify-between rounded-xl px-2.5 py-1.5 text-[13px] font-medium text-muted-foreground">
+                      Appearance
+                      <ThemeToggle className="rounded-lg" />
+                    </div>
                     <button
                       type="button"
                       role="menuitem"
@@ -229,7 +230,7 @@ export function Topbar() {
                         setAccountOpen(false);
                         setConfirmOut(true);
                       }}
-                      className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-[13px] font-medium text-foreground transition-colors hover:bg-ink/10"
+                      className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-[13px] font-medium text-foreground transition-colors hover:bg-muted"
                     >
                       <LogOut className="h-4 w-4" /> Sign out
                     </button>
@@ -240,12 +241,9 @@ export function Topbar() {
           </div>
         </div>
 
-        {/* phones: the same destinations as words, in a reachable row of their own */}
-        <nav
-          aria-label="Primary"
-          className="no-scrollbar fade-x flex items-center gap-5 overflow-x-auto px-4 pb-1.5 md:hidden"
-        >
-          {PRIMARY.map(link)}
+        {/* phones: the same destinations as a reachable row of their own */}
+        <nav aria-label="Primary" className="no-scrollbar fade-x flex items-center gap-5 overflow-x-auto px-4 pb-1.5 md:hidden">
+          {PRIMARY.map((item) => link(item))}
         </nav>
       </header>
 

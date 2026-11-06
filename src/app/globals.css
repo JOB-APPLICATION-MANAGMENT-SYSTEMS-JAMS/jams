@@ -269,10 +269,10 @@
   --color-chart-6: hsl(var(--chart-6));
 
   --radius-card: var(--radius);
-  --font-display: var(--font-jetbrains), "JetBrains Mono", ui-monospace, monospace;
-  --font-sans: var(--font-inter), "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-jakarta), "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-jakarta), "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), "JetBrains Mono", ui-monospace, monospace;
-  --font-nav: var(--font-newsreader), "Newsreader", "Iowan Old Style", Georgia, serif;
+  --font-nav: var(--font-jakarta), "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
 
   --ease-out: var(--ease-out);
   --ease-spring: var(--ease-spring);
@@ -1359,6 +1359,283 @@
   font-style: italic;
   font-weight: 500;
   letter-spacing: 0.01em;
-  font-variation-settings: "opsz" 24;
+  font-variation-settings: normal;
   text-rendering: optimizeLegibility;
 }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   JAMS 2026 - flat product surfaces
+
+   Measured from the reference screens: a 1120px shell, white cards floating on
+   #f5f6f8, 1px #e7eaee hairlines, 16px card radius, #ff8532 accent and slate
+   #2f3943 ink. The glass material is retired - surfaces are flat and the border
+   carries the edge - so the whole product reads as one calm sheet of paper.
+
+   Appended last on purpose: the legacy glass class names are still referenced by
+   dozens of screens, and redefining them here changes every one at once without
+   forcing a rename sweep through the codebase.
+   ══════════════════════════════════════════════════════════════════════════ */
+:root {
+  --ember-soft: 28 100% 91%;
+  --ember: 24 100% 60%; /* #ff8532 - the reference orange */
+  --ember-deep: 21 100% 50%;
+  --ember-ink: 18 100% 36%;
+  --gold: 24 100% 60%;
+  --rust: 21 100% 50%;
+
+  /* cool neutrals, not warm: #f5f6f8 page, white surfaces, slate ink */
+  --ink: 210 17% 22%;
+  --muted: 210 24% 96%;
+  --line: 210 24% 94%;
+  --background: 220 20% 96.6%;
+  --foreground: 210 17% 22%;
+  --surface: 0 0% 100%;
+  --card: 0 0% 100%;
+  --card-foreground: 210 17% 22%;
+  --muted-foreground: 213 11% 52%;
+  --border: 210 20% 92%;
+  --input: 210 18% 90%;
+  --secondary: 210 24% 96%;
+  --secondary-foreground: 210 17% 22%;
+
+  --primary: 24 100% 60%;
+  --primary-foreground: 0 0% 100%;
+  --highlight: 24 100% 60%;
+  --highlight-foreground: 0 0% 100%;
+  --ring: 24 100% 60%;
+
+  /* meaning comes back as real hues - verified green, open amber, ink stop */
+  --success: 150 55% 37%;
+  --success-foreground: 0 0% 100%;
+  --warning: 40 88% 45%;
+  --warning-foreground: 0 0% 100%;
+  --danger: 210 17% 22%;
+  --danger-foreground: 0 0% 100%;
+  --destructive: 210 17% 22%;
+  --destructive-foreground: 0 0% 100%;
+
+  --chart-1: 24 100% 60%;
+  --chart-2: 150 55% 37%;
+  --chart-3: 28 100% 78%;
+  --chart-4: 210 15% 42%;
+  --chart-5: 210 10% 62%;
+  --chart-6: 210 18% 84%;
+
+  --radius: 16px;
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.04);
+
+  --glass-sheet-bg: #ffffff;
+  --glass-card-bg: #ffffff;
+  --glass-panel-bg: #ffffff;
+  --glass-rail-bg: #ffffff;
+  --glass-sheen: none;
+  --glass-input-bg: #ffffff;
+  --glass-edge: hsl(var(--border));
+  --glass-edge-strong: hsl(var(--input));
+  --glass-lip: transparent;
+  --glass-shadow: 0 1px 2px rgb(16 24 40 / 0.04);
+  --glass-shadow-lg: 0 18px 44px -24px rgb(16 24 40 / 0.28);
+  --glass-blur: 0px;
+  --glass-sat: 100%;
+  --glass-frost: none;
+  --glass-spec: none;
+
+  --gradient-brand: linear-gradient(135deg, #ff9b4f, #ff7a18);
+  --gradient-text: linear-gradient(120deg, #e96a12, #ff8532);
+  --gradient-brand-soft: linear-gradient(120deg, #fff1e6, #fff6ee);
+  --gradient-ember-v: linear-gradient(180deg, #ff9247, #ff7a18);
+  --gradient-hair: linear-gradient(90deg, transparent, #ffd6b5, transparent);
+
+  --background-rgb: 245 246 248;
+  color-scheme: light;
+}
+
+.dark {
+  --ink: 210 20% 94%;
+  --muted: 215 18% 14%;
+  --line: 215 16% 18%;
+  --background: 216 24% 7%;
+  --foreground: 210 20% 94%;
+  --surface: 216 20% 9%;
+  --card: 216 20% 9%;
+  --card-foreground: 210 20% 94%;
+  --muted-foreground: 213 10% 62%;
+  --border: 215 16% 17%;
+  --input: 215 16% 22%;
+  --secondary: 215 18% 14%;
+  --secondary-foreground: 210 20% 94%;
+  --primary: 24 100% 60%;
+  --primary-foreground: 0 0% 100%;
+  --highlight: 24 100% 60%;
+  --highlight-foreground: 0 0% 100%;
+  --success: 150 50% 48%;
+  --success-foreground: 150 40% 8%;
+  --warning: 40 88% 58%;
+  --warning-foreground: 40 45% 10%;
+  --danger: 210 20% 94%;
+  --danger-foreground: 216 24% 7%;
+  --destructive: 210 20% 94%;
+  --destructive-foreground: 216 24% 7%;
+  --glass-sheet-bg: hsl(216 20% 9%);
+  --glass-card-bg: hsl(216 20% 9%);
+  --glass-panel-bg: hsl(216 20% 10%);
+  --glass-rail-bg: hsl(216 20% 9%);
+  --glass-input-bg: hsl(216 20% 11%);
+  --glass-edge: hsl(var(--border));
+  --glass-edge-strong: hsl(var(--input));
+  --glass-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+  --glass-shadow-lg: 0 24px 60px -24px rgb(0 0 0 / 0.8);
+  --background-rgb: 12 16 20;
+  color-scheme: dark;
+}
+
+/* flat surfaces */
+.glass-card,
+.glass-sheet,
+.glass-panel,
+.glass-rail,
+.glass-tab,
+.glass-input,
+.glass-chip {
+  backdrop-filter: none;
+}
+.glass-card {
+  background: #fff;
+  background-image: none;
+  border: 1px solid hsl(var(--border));
+  box-shadow: 0 1px 2px rgb(16 24 40 / 0.04);
+}
+.dark .glass-card {
+  background: hsl(var(--card));
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+}
+.glass-sheet {
+  background: #fff;
+  background-image: none;
+  border: 1px solid hsl(var(--border));
+  box-shadow: 0 1px 2px rgb(16 24 40 / 0.03);
+}
+.dark .glass-sheet {
+  background: hsl(var(--card));
+}
+.glass-panel {
+  background: #fff;
+  background-image: none;
+  border: 1px solid hsl(var(--border));
+  box-shadow: 0 24px 64px -28px rgb(16 24 40 / 0.35);
+}
+.dark .glass-panel {
+  background: hsl(var(--card));
+}
+.glass-rail {
+  background: #fff;
+  background-image: none;
+  border: 0;
+  border-right: 1px solid hsl(var(--border));
+  box-shadow: none;
+}
+.glass-tab {
+  background: #fff;
+  border-color: hsl(var(--border));
+}
+.glass-input {
+  background: #fff;
+  border: 1px solid hsl(var(--input));
+}
+.dark .glass-input {
+  background: hsl(var(--surface));
+}
+.glass-hover:hover {
+  background: #fff;
+  border-color: hsl(var(--ink) / 0.18);
+  transform: none;
+  box-shadow: 0 8px 24px -18px rgb(16 24 40 / 0.3);
+}
+.dark .glass-hover:hover {
+  background: hsl(var(--card));
+}
+.glass-track {
+  background: hsl(var(--muted));
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.dark .glass-track {
+  background: hsl(var(--muted));
+}
+.glass-chip {
+  background: #fff;
+  border: 1px solid hsl(var(--border));
+  box-shadow: none;
+}
+.dark .glass-chip {
+  background: hsl(var(--card));
+}
+.glass-chip[aria-pressed="true"],
+.glass-chip[data-on="true"] {
+  background: hsl(var(--ink));
+  border-color: hsl(var(--ink));
+  color: #fff;
+  box-shadow: none;
+}
+.dark .glass-chip[aria-pressed="true"],
+.dark .glass-chip[data-on="true"] {
+  background: hsl(210 20% 94%);
+  border-color: hsl(210 20% 94%);
+  color: hsl(216 24% 7%);
+}
+.glass-inset {
+  background: hsl(var(--muted));
+  border-color: hsl(var(--border));
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.glass-switch {
+  background: hsl(var(--muted));
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+/* ambience is gone: the reference page is one flat sheet of cool grey */
+.mesh-bg {
+  display: none;
+}
+
+/* type: the reference is one humanist sans, not a mono + serif duet */
+.eyebrow {
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: hsl(var(--muted-foreground));
+}
+.nav-script {
+  font-family: inherit;
+  font-style: normal;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  font-variation-settings: normal;
+}
+.hero-num {
+  font-family: inherit;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+}
+.divider-ember {
+  background: hsl(var(--border));
+  opacity: 1;
+}
+.skeleton {
+  background: #e9edf1;
+}
+.skeleton::after {
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.7), transparent);
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: hsl(var(--border));
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--input));
+}
+

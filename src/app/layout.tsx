@@ -1,13 +1,18 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono, Newsreader } from "next/font/google";
+import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/providers";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
+// One humanist sans carries the whole product, exactly like the reference.
+// JetBrains Mono stays for the few places that print machine-shaped text
+// (keyboard hints, code, IDs); it never sets a heading or body sentence.
+const jakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  variable: "--font-jakarta",
+  display: "swap",
+  weight: ["400", "500", "600", "700", "800"],
+});
 const jetbrains = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains", display: "swap" });
-// Navigation voice: an italic text serif with calligraphic roots. Readable at 17px,
-// distinct from the mono display face, and never used for body copy or data.
-const newsreader = Newsreader({ subsets: ["latin"], style: ["normal", "italic"], variable: "--font-newsreader", display: "swap" });
 
 export const metadata: Metadata = {
   title: { default: "JAMS", template: "%s | JAMS" },
@@ -17,8 +22,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#faf8f5" },
-    { media: "(prefers-color-scheme: dark)", color: "#0f0e0d" },
+    { media: "(prefers-color-scheme: light)", color: "#f5f6f8" },
+    { media: "(prefers-color-scheme: dark)", color: "#0f1216" },
   ],
 };
 
@@ -27,8 +32,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   // so it can suspend it during route transitions instead of warning about it
   return (
     <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning>
-      <body className={`${inter.variable} ${jetbrains.variable} ${newsreader.variable} min-h-dvh bg-background font-sans text-foreground antialiased`}>
-        <div className="mesh-bg" aria-hidden />
+      <body className={`${jakarta.variable} ${jetbrains.variable} min-h-dvh bg-background font-sans text-foreground antialiased`}>
         <Providers>{children}</Providers>
       </body>
     </html>
