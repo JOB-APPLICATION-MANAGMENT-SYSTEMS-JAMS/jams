@@ -10,7 +10,7 @@
  * API exists.
  */
 import * as React from "react";
-import { Bookmark, Check, ChevronDown, Clock, ImageIcon, MapPin } from "lucide-react";
+import { Bookmark, Check, ChevronDown, Clock, ImageIcon, MapPin, SlidersHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Chip } from "@/components/ui/display";
 import { toast } from "@/hooks/use-toast";
@@ -56,8 +56,7 @@ function FilterGroup({ label, children, divided = true }: { label: string; child
 function ProblemArt() {
   return (
     <div
-      className="grid h-[86px] w-[86px] shrink-0 place-items-center overflow-hidden rounded-[9px]"
-      style={{ backgroundImage: "repeating-linear-gradient(135deg,#f2f6f9 0 7px,#e9eef2 7px 14px)" }}
+      className="problem-art grid h-[86px] w-[86px] shrink-0 place-items-center overflow-hidden rounded-[9px]"
       aria-hidden
     >
       <ImageIcon className="h-5 w-5 text-[#9FAAB5]" strokeWidth={1.5} />
@@ -78,6 +77,7 @@ export default function ProblemsPage() {
   const [saved, setSaved] = React.useState<string[]>(["problem-2"]);
   const [applied, setApplied] = React.useState<string[]>([]);
   const [visible, setVisible] = React.useState(6);
+  const [filtersOpen, setFiltersOpen] = React.useState(false);
   const results = React.useRef<HTMLDivElement>(null);
 
   const tradeCount = PROBLEMS.filter((problem) => problem.trade === YOUR_TRADE).length;
@@ -170,11 +170,22 @@ export default function ProblemsPage() {
         <aside aria-label="Filters" className="rounded-2xl border border-border bg-card p-4 shadow-[0_1px_2px_rgb(16_24_40/0.04)]">
           <div className="flex items-center justify-between">
             <p className="text-[13px] font-bold">Filters</p>
-            <button type="button" onClick={clearAll} className="text-[10.5px] font-semibold text-primary hover:underline">
-              Clear all
-            </button>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setFiltersOpen((v) => !v)}
+                aria-expanded={filtersOpen}
+                className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-primary lg:hidden"
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5" /> {filtersOpen ? "Hide" : "Show"}
+              </button>
+              <button type="button" onClick={clearAll} className="text-[10.5px] font-semibold text-primary hover:underline">
+                Clear all
+              </button>
+            </div>
           </div>
 
+          <div className={cn("lg:block", filtersOpen ? "block" : "hidden")}>
           <FilterGroup label="Trade" divided={false}>
             <div className="mt-1">
               {TRADES.map((trade) => (
@@ -260,11 +271,15 @@ export default function ProblemsPage() {
 
           <button
             type="button"
-            onClick={() => results.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
+            onClick={() => {
+              setFiltersOpen(false);
+              results.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+            }}
             className="press mt-4 h-9 w-full rounded-full bg-primary text-[11.5px] font-semibold text-white transition hover:brightness-[0.97]"
           >
             Show {filtered.length} problems
           </button>
+          </div>
         </aside>
 
         <div ref={results} className="min-w-0 scroll-mt-24">

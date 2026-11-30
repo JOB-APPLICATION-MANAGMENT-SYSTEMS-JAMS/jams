@@ -106,8 +106,7 @@ function EventArt({ className }: { className?: string }) {
   return (
     <div
       aria-hidden
-      className={cn("relative grid place-items-center overflow-hidden", className)}
-      style={{ backgroundImage: "repeating-linear-gradient(135deg,#f3f7fa 0 12px,#e9eef3 12px 24px)" }}
+      className={cn("event-art relative grid place-items-center overflow-hidden", className)}
     >
       <ImageIcon className="h-6 w-6 text-[#9FAAB5]" strokeWidth={1.4} />
     </div>
@@ -221,18 +220,18 @@ export default function EventsPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="relative">
+            <div className="relative w-full sm:w-auto">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-[14px] w-[14px] -translate-y-1/2 text-[#9AA5B1]" strokeWidth={2} />
               <input
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 placeholder="Search events"
                 aria-label="Search events"
-                className="h-9 w-[184px] rounded-[10px] border border-[#E4E8ED] bg-white pl-8 pr-3 text-[11.5px] outline-none placeholder:text-[#8C98A4] focus:border-[#FFC79B] focus:ring-2 focus:ring-primary/15 sm:w-[220px] dark:bg-card"
+                className="h-9 w-full rounded-[10px] border border-[#E4E8ED] bg-white pl-8 pr-3 text-[11.5px] outline-none placeholder:text-[#8C98A4] focus:border-[#FFC79B] focus:ring-2 focus:ring-primary/15 sm:w-[220px] dark:bg-card"
               />
             </div>
 
-            <label className="relative inline-flex items-center">
+            <label className="relative inline-flex shrink-0 items-center">
               <span className="sr-only">City</span>
               <MapPin className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-[#7C8894]" strokeWidth={1.9} />
               <select
@@ -414,7 +413,7 @@ function FeaturedEvent({
   const free = /free/i.test(event.price) || !event.price;
   return (
     <article className="overflow-hidden rounded-2xl border border-border bg-card shadow-[0_1px_2px_rgb(16_24_40/0.04)] sm:grid sm:grid-cols-[0.92fr_1.08fr]">
-      <button type="button" onClick={onOpen} className="block text-left" aria-label={`Open ${event.title}`}>
+      <button type="button" onClick={onOpen} className="block w-full text-left" aria-label={`Open ${event.title}`}>
         <EventArt className="h-[168px] w-full sm:h-full sm:min-h-[224px]" />
       </button>
       <div className="p-4 sm:p-5">

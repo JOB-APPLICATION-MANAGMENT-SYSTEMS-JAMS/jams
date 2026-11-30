@@ -1639,3 +1639,87 @@
   background: hsl(var(--input));
 }
 
+/* ══════════════════════════════════════════════════════════════════════════
+   Dark-mode compatibility for the flat 2026 surfaces
+
+   The reference screens were drawn in light mode, so a handful of components
+   still use literal light tints. Rather than fork every className, remap those
+   utilities inside `.dark` here: white surfaces become cards, light grey tiles
+   become elevated slate, and the semantic orange/green tints become their
+   low-luminance equivalents. Text that was slate on white flips to the dark
+   foreground / muted foreground tokens. Buttons that are white-on-orange are
+   deliberately untouched.
+   ══════════════════════════════════════════════════════════════════════════ */
+.dark .bg-white { background-color: hsl(var(--card)); }
+.dark .bg-white\/95 { background-color: rgb(17 22 28 / 0.95); }
+.dark .hover\:bg-white:hover { background-color: hsl(var(--card)); }
+.dark .ring-white { --tw-ring-color: hsl(var(--card)); }
+
+/* neutral tiles, progress tracks and placeholder stripes */
+.dark .bg-\[\#EDF1F4\],
+.dark .bg-\[\#EDF0F3\],
+.dark .bg-\[\#F4F6F8\],
+.dark .bg-\[\#F7F8FA\] { background-color: #1b222a; }
+.dark .bg-\[\#E9EEF2\] { background-color: #1c242d; }
+
+/* warm tints: chips, avatars and featured markers */
+.dark .bg-\[\#FFF1E6\],
+.dark .bg-\[\#FFF4E8\],
+.dark .bg-\[\#FFF4EA\],
+.dark .bg-\[\#FFE9D8\],
+.dark .bg-\[\#FFE8D6\],
+.dark .bg-\[\#FBF0E3\],
+.dark .bg-\[\#FDF3D8\] { background-color: #34271b; }
+
+/* verified / free tints */
+.dark .bg-\[\#EAF8F0\],
+.dark .bg-\[\#F0FAF4\],
+.dark .bg-\[\#E9F7EF\] { background-color: #12291d; }
+
+/* slate ink */
+.dark .text-\[\#2F3943\],
+.dark .text-\[\#3F4A55\] { color: hsl(var(--foreground)); }
+.dark .text-\[\#5C6975\],
+.dark .text-\[\#6C7885\],
+.dark .text-\[\#4A5560\],
+.dark .text-\[\#4A5866\],
+.dark .text-\[\#7C8894\] { color: hsl(var(--muted-foreground)); }
+.dark .text-\[\#8C98A4\],
+.dark .text-\[\#9AA5B1\],
+.dark .text-\[\#A3AFBB\],
+.dark .text-\[\#9FAAB5\],
+.dark .text-\[\#B3BCC5\] { color: #8492a0; }
+
+/* semantic ink on tints */
+.dark .text-\[\#C25E12\],
+.dark .text-\[\#C2711F\],
+.dark .text-\[\#B4601B\],
+.dark .text-\[\#B07E14\],
+.dark .text-\[\#A87A12\],
+.dark .text-\[\#A56A31\] { color: #ffb27a; }
+.dark .text-\[\#237A4A\] { color: #6fd39a; }
+
+/* hairline borders */
+.dark .border-\[\#E4E8ED\],
+.dark .border-\[\#DCE2E8\],
+.dark .border-\[\#C9D2DB\] { border-color: hsl(var(--border)); }
+.dark .border-\[\#C9EBD8\],
+.dark .border-\[\#BFE7D0\],
+.dark .border-\[\#FFD3B0\],
+.dark .border-\[\#FFC79B\] { border-color: #3b4a58; }
+
+/* inverse surfaces */
+.dark .bg-\[\#2F3943\] { background-color: hsl(var(--foreground)); }
+.dark .bg-\[\#4B4B4B\] { background-color: #252c34; }
+
+/* striped problem/event placeholders */
+.problem-art { background-image: repeating-linear-gradient(135deg, #f2f6f9 0 7px, #e9eef2 7px 14px); }
+.dark .problem-art { background-image: repeating-linear-gradient(135deg, #1c242d 0 7px, #222c36 7px 14px); }
+.event-art { background-image: repeating-linear-gradient(135deg, #f3f7fa 0 12px, #e9eef3 12px 24px); }
+.dark .event-art { background-image: repeating-linear-gradient(135deg, #1c242d 0 12px, #222c36 12px 24px); }
+
+/* Mobile safety: a stray fixed width should never pan the whole document. */
+html { overflow-x: clip; }
+body { max-width: 100%; overflow-x: clip; }
+img, video, canvas { max-width: 100%; }
+

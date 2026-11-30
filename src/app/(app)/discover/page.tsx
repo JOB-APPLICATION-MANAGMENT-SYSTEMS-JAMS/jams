@@ -93,8 +93,8 @@ export default function DiscoverPage() {
   const newMatches = MATCHED_ROLES.length;
 
   return (
-    <div className="mx-auto grid w-full max-w-[1080px] grid-cols-1 items-start gap-5 lg:grid-cols-[232px_minmax(0,1fr)_264px]">
-      <aside aria-label="Your profile">
+    <div className="mx-auto grid w-full max-w-[1080px] grid-cols-1 items-start gap-5 lg:grid-cols-[208px_minmax(0,1fr)_228px] xl:grid-cols-[232px_minmax(0,1fr)_264px]">
+      <aside aria-label="Your profile" className="order-2 lg:order-1">
         <ProfileCard
           name={name}
           trade={trade}
@@ -108,7 +108,7 @@ export default function DiscoverPage() {
         <SavedCard />
       </aside>
 
-      <div className="min-w-0">
+      <div className="order-1 min-w-0 lg:order-2">
         <header>
           <h1 className="text-[26px] font-extrabold leading-tight tracking-[-0.03em] sm:text-[28px]">Good morning, {firstName}</h1>
           <p className="mt-1 text-[12px] text-muted-foreground sm:text-[12.5px]">
@@ -157,7 +157,7 @@ export default function DiscoverPage() {
         </div>
       </div>
 
-      <aside aria-label="Events and sponsors">
+      <aside aria-label="Events and sponsors" className="order-3">
         <UpcomingEventsCard events={railEvents} />
         <SponsoredCard />
       </aside>
