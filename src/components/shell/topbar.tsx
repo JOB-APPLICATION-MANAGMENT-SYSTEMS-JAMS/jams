@@ -21,6 +21,7 @@ import {
   CalendarDays,
   ChevronDown,
   Compass,
+  Download,
   FileText,
   Flame,
   LogOut,
@@ -35,6 +36,7 @@ import { appFetch } from "@/lib/api";
 import { clearSession } from "@/lib/api/session";
 import { cn } from "@/lib/utils";
 import { ConfirmDialog } from "@/components/ui/feedback";
+import { PwaInstallDialog } from "./pwa-install-dialog";
 
 const PRIMARY = [
   { href: "/discover", label: "Discover", icon: Compass },
@@ -50,6 +52,7 @@ export function Topbar() {
   const router = useRouter();
   const [accountOpen, setAccountOpen] = React.useState(false);
   const [confirmOut, setConfirmOut] = React.useState(false);
+  const [installOpen, setInstallOpen] = React.useState(false);
   const [text, setText] = React.useState("");
 
   const profile = useQuery<{ identity?: { full_name?: string; name?: string; headline?: string; location?: string } }>({
@@ -214,6 +217,17 @@ export function Topbar() {
                     <Link href="/settings" role="menuitem" onClick={() => setAccountOpen(false)} className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
                       <Settings className="h-4 w-4" /> Account and preferences
                     </Link>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setAccountOpen(false);
+                        setInstallOpen(true);
+                      }}
+                      className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    >
+                      <Download className="h-4 w-4" /> Download app
+                    </button>
                     {isReviewer && (
                       <Link href="/higher-as/review" role="menuitem" onClick={() => setAccountOpen(false)} className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
                         <BarChart3 className="h-4 w-4" /> Verification queue
@@ -258,6 +272,7 @@ export function Topbar() {
           void logout();
         }}
       />
+      <PwaInstallDialog open={installOpen} onClose={() => setInstallOpen(false)} />
     </>
   );
 }

@@ -21,6 +21,14 @@ export function Providers({ children }: { children: React.ReactNode }) {
   const [activeGroup, setActiveGroup] = React.useState(group);
   const [shutter, setShutter] = React.useState(false);
 
+  React.useEffect(() => {
+    if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
+
+    navigator.serviceWorker.register("/sw.js").catch((error: unknown) => {
+      console.error("Unable to register the JAMS service worker.", error);
+    });
+  }, []);
+
   // route GROUP changed → flip the shutter while we render (adjust-during-render,
   // no setState-in-effect): the timer + input fast-forward live in the effect below
   if (group !== activeGroup) {

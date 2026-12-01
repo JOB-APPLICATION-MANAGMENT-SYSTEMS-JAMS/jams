@@ -18,6 +18,14 @@ export const metadata: Metadata = {
   title: { default: "JAMS", template: "%s | JAMS" },
   description: "Personal, human-in-the-loop command centre for a high-volume job hunt: discovery, tracker, CV studio, cold email, streaks and honest analytics.",
   applicationName: "JAMS",
+  icons: {
+    apple: "/pwa-icon-192.png",
+  },
+  appleWebApp: {
+    capable: true,
+    title: "JAMS",
+    statusBarStyle: "default",
+  },
 };
 
 export const viewport: Viewport = {
