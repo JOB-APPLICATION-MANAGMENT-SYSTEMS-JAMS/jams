@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * The professional's own workspace, inside Resume Studio's orbit.
+ * The professional's own workspace, inside Portfolio's orbit.
  *
  * A trade professional should not have to build a corporate resume first. This is
  * where the profile, the work, the credential submissions and the replies live.

@@ -272,7 +272,7 @@ function CVEditorPageInner() {
               onClick={() => router.push("/studio")}
               className="press touch-slop inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2 py-1 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
-              <ArrowLeft className="h-4 w-4" /> Resume Studio
+              <ArrowLeft className="h-4 w-4" /> Portfolio
             </button>
 
             <SaveState status={status} onSave={() => dirty && save.mutate(draft)} />

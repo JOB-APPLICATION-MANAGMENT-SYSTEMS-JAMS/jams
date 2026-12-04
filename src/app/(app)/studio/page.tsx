@@ -1,6 +1,6 @@
 "use client";
 
-/** Resume Studio (§24): versioned resumes per archetype, forking, template library, print pipeline. */
+/** Portfolio (§24): versioned resumes per archetype, forking, template library, print pipeline. */
 import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -131,7 +131,7 @@ function StudioPageInner() {
       <div className="mx-auto max-w-6xl space-y-6">
       <PageHeader
         eyebrow="Documents"
-        title="Resume Studio"
+        title="Portfolio"
         description="One resume per archetype, forked per application, reviewed by people you trust. Your master resume is never mutated."
         actions={
           <Button size="sm" variant="outline" onClick={() => router.push("/outreach")}>

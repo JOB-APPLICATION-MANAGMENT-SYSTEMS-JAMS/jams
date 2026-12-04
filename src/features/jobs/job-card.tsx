@@ -20,7 +20,7 @@ export function JobCard({
   job: JobPosting;
   onOpen?: () => void;
   onApply?: () => void;
-  /** hand this posting to Resume Studio; never marks it as applied */
+  /** hand this posting to Portfolio; never marks it as applied */
   onPrepare?: () => void;
   dense?: boolean;
 }) {
@@ -119,7 +119,7 @@ export function JobCard({
           <Check className="h-3.5 w-3.5" /> {job.applied ? "In tracker" : "Track this"}
         </Button>
         {onPrepare && (
-          <Button size="sm" variant="azure" onClick={onPrepare} title="Open this role in Resume Studio to tailor and send">
+          <Button size="sm" variant="azure" onClick={onPrepare} title="Open this role in Portfolio to tailor and send">
             <FileText className="h-3.5 w-3.5" /> Prepare
           </Button>
         )}

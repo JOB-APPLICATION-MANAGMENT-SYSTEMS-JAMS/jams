@@ -98,7 +98,7 @@ export function ProfileCard({
       </div>
       <p className="mt-1.5 text-[10px] leading-[1.55] text-muted-foreground">Add one more verified certificate to unlock national matches.</p>
 
-      <OutlineButton href="/studio">Open Resume Studio</OutlineButton>
+      <OutlineButton href="/studio">Open Portfolio</OutlineButton>
     </Card>
   );
 }

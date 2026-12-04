@@ -41,7 +41,7 @@ import { PwaInstallDialog } from "./pwa-install-dialog";
 const PRIMARY = [
   { href: "/discover", label: "Discover", icon: Compass },
   { href: "/hirers", label: "Hirers", icon: Briefcase },
-  { href: "/studio", label: "Resume Studio", icon: FileText },
+  { href: "/studio", label: "Portfolio", icon: FileText },
   { href: "/events", label: "Events", icon: CalendarDays },
 ];
 

@@ -10,9 +10,9 @@
  *
  * The loop the page closes:
  *   post yourself (guided questions + social links)
- *   → publish a resume from Resume Studio
+ *   → publish a resume from Portfolio
  *   → other people and hirers leave a rating and a review on it
- *   → the rating travels back to Resume Studio.
+ *   → the rating travels back to Portfolio.
  *
  * Everything is one screen on a phone: filters scroll sideways, cards stack, and
  * both dialogs are `max-h-[calc(100dvh-2rem)]` with their own scroll.
@@ -424,7 +424,7 @@ function PersonBody({ person, onClose }: { person: Person; onClose: () => void }
 
         {publicCvs.length === 0 ? (
           <p className="mt-2 text-xs text-muted-foreground">
-            They have not published a resume yet, so there is nothing to review. Reviews open up when a resume is made public in Resume Studio.
+            They have not published a resume yet, so there is nothing to review. Reviews open up when a resume is made public in Portfolio.
           </p>
         ) : (
           <>
