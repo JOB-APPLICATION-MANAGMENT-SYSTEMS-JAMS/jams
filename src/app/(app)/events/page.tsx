@@ -220,16 +220,30 @@ export default function EventsPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="relative w-full sm:w-auto">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-[14px] w-[14px] -translate-y-1/2 text-[#9AA5B1]" strokeWidth={2} />
+            <form
+              role="search"
+              onSubmit={(event) => {
+                event.preventDefault();
+                setQ(text.trim());
+              }}
+              className="relative w-full sm:w-auto"
+            >
               <input
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 placeholder="Search events"
                 aria-label="Search events"
-                className="h-9 w-full rounded-[10px] border border-[#E4E8ED] bg-white pl-8 pr-3 text-[11.5px] outline-none placeholder:text-[#8C98A4] focus:border-[#FFC79B] focus:ring-2 focus:ring-primary/15 sm:w-[220px] dark:bg-card"
+                className="h-9 w-full rounded-[10px] border border-[#E4E8ED] bg-white pl-3 pr-10 text-[11.5px] outline-none placeholder:text-[#8C98A4] focus:border-[#FFC79B] focus:ring-2 focus:ring-primary/15 sm:w-[220px] dark:bg-card"
               />
-            </div>
+              <button
+                type="submit"
+                aria-label="Search events"
+                title="Search events"
+                className="absolute right-1 top-1 grid h-7 w-7 place-items-center rounded-lg text-[#7C8894] transition-colors hover:bg-muted hover:text-foreground"
+              >
+                <Search className="h-[14px] w-[14px]" strokeWidth={2} />
+              </button>
+            </form>
 
             <label className="relative inline-flex shrink-0 items-center">
               <span className="sr-only">City</span>

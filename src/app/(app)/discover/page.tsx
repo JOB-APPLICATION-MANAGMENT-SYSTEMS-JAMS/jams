@@ -4,8 +4,8 @@
  * Discover - the reference's three-column home.
  *
  * Left: who you are, how strong the resume is, matched roles and saved work.
- * Centre: the community feed (problems, open roles, finished work, testimonials)
- * under a greeting and four tabs.
+ * Centre: the community feed (open roles and finished work)
+ * under a greeting and a compact feed filter.
  * Right: upcoming events and the sponsored slot.
  *
  * Profile identity, matched roles and events come from the API. The feed itself
@@ -18,7 +18,6 @@ import { useQuery } from "@tanstack/react-query";
 import { appFetch } from "@/lib/api";
 import { qk } from "@/lib/queries";
 import type { EventListing, EventsResponse } from "@/types";
-import { cn } from "@/lib/utils";
 import { FeedCard } from "@/features/discover/feed-card";
 import {
   FALLBACK_RAIL_EVENTS,
@@ -53,18 +52,7 @@ function toRailEvent(event: EventListing): RailEvent {
   };
 }
 
-const TABS = [
-  { key: "all", label: "All", href: null },
-  { key: "problems", label: "Problems", href: "/discover/problems" },
-  { key: "roles", label: "Open roles", href: "/discover/roles" },
-  { key: "testimonials", label: "Testimonials", href: null },
-] as const;
-
-type TabKey = (typeof TABS)[number]["key"];
-
 export default function DiscoverPage() {
-  const [tab, setTab] = React.useState<TabKey>("all");
-
   const profile = useQuery<{ identity?: { full_name?: string; name?: string; headline?: string; location?: string } }>({
     queryKey: qk.profile(),
     queryFn: () => appFetch("/profile", { _auth: true }),
@@ -89,7 +77,7 @@ export default function DiscoverPage() {
     return items.slice(0, 3).map(toRailEvent);
   }, [events.data]);
 
-  const posts = tab === "testimonials" ? FEED_POSTS.filter((post) => post.kind === "testimonial") : FEED_POSTS;
+  const posts = FEED_POSTS;
   const newMatches = MATCHED_ROLES.length;
 
   return (
@@ -112,48 +100,24 @@ export default function DiscoverPage() {
         <header>
           <h1 className="text-[26px] font-extrabold leading-tight tracking-[-0.03em] sm:text-[28px]">Good morning, {firstName}</h1>
           <p className="mt-1 text-[12px] text-muted-foreground sm:text-[12.5px]">
-            <span className="font-semibold text-primary">{newMatches} new matches</span> and{" "}
-            <span className="font-semibold text-primary">1 urgent problem</span> near you today.
+            <span className="font-semibold text-primary">{newMatches} new matches</span> near you today.
           </p>
         </header>
 
         <nav aria-label="Feed filter" className="mt-4 flex items-center gap-6 border-b border-border sm:gap-7">
-          {TABS.map((item) => {
-            if (item.href) {
-              return (
-                <Link key={item.key} href={item.href} className="relative pb-2.5 text-[12.5px] font-semibold text-[#6C7885] transition-colors hover:text-foreground">
-                  {item.label}
-                </Link>
-              );
-            }
-            const active = tab === item.key;
-            return (
-              <button
-                key={item.key}
-                type="button"
-                onClick={() => setTab(item.key)}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "relative pb-2.5 text-[12.5px] font-semibold transition-colors",
-                  active ? "text-foreground" : "text-[#6C7885] hover:text-foreground"
-                )}
-              >
-                {item.label}
-                {active && <span aria-hidden className="absolute inset-x-0 -bottom-px h-[2px] rounded-full bg-primary" />}
-              </button>
-            );
-          })}
+          <span aria-current="page" className="relative pb-2.5 text-[12.5px] font-semibold text-foreground">
+            All
+            <span aria-hidden className="absolute inset-x-0 -bottom-px h-[2px] rounded-full bg-primary" />
+          </span>
+          <Link href="/discover/roles" className="relative pb-2.5 text-[12.5px] font-semibold text-[#6C7885] transition-colors hover:text-foreground">
+            Open roles
+          </Link>
         </nav>
 
         <div className="mt-4 space-y-4">
           {posts.map((post) => (
             <FeedCard key={post.id} post={post} />
           ))}
-          {posts.length === 0 && (
-            <div className="rounded-2xl border border-border bg-card px-6 py-12 text-center text-[13px] text-muted-foreground">
-              No testimonials yet. Finished work posted by tradespeople will show up here.
-            </div>
-          )}
         </div>
       </div>
 

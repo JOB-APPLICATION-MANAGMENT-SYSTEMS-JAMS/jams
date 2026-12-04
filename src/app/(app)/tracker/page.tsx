@@ -5,7 +5,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { BarChart3, Columns3, List, Plus, X, CalendarClock, ExternalLink } from "lucide-react";
+import { BarChart3, Columns3, List, Plus, X, CalendarClock, ExternalLink, Search } from "lucide-react";
 import { appFetch } from "@/lib/api";
 import { qk } from "@/lib/queries";
 import type { AppStatus, Application, Paged } from "@/types";
@@ -32,6 +32,8 @@ type Pipeline = {
   last_activity: string | null;
 };
 
+const TRACKER_COLUMNS: AppStatus[] = [...BOARD_COLUMNS, "withdrawn"];
+
 export default function TrackerPage() {
   return (
     <React.Suspense fallback={null}>
@@ -43,8 +45,10 @@ export default function TrackerPage() {
 function TrackerPageInner() {
   const params = useSearchParams();
   const router = useRouter();
-  const view = params.get("view") ?? "board";
-  const statusFilter = params.get("status");
+  const view = params.get("view") === "list" ? "list" : "board";
+  const requestedStatus = params.get("status");
+  const statusFilter = TRACKER_COLUMNS.find((status) => status === requestedStatus) ?? null;
+  const query = params.get("q") ?? "";
   const page = Math.max(1, Number(params.get("page") ?? 1) || 1);
   const pageSize = view === "list" ? 25 : 100;
   const newOpen = params.get("new") === "1";
@@ -58,7 +62,7 @@ function TrackerPageInner() {
     staleTime: 15_000,
   });
 
-  const listParams = { status: statusFilter ?? undefined, page, page_size: pageSize, sort: "recent" };
+  const listParams = { status: statusFilter ?? undefined, q: query || undefined, page, page_size: pageSize, sort: "recent" };
   const list = useQuery<Paged<Application>>({
     queryKey: qk.applicationList(listParams),
     queryFn: () => appFetch("/applications", { params: listParams, _auth: true }),
@@ -82,13 +86,14 @@ function TrackerPageInner() {
 
   const byStatus = React.useMemo(() => {
     const map: Record<string, Application[]> = {};
-    for (const c of BOARD_COLUMNS) map[c] = [];
+    for (const c of TRACKER_COLUMNS) map[c] = [];
     for (const a of list.data?.items ?? []) map[a.status]?.push(a);
     return map;
   }, [list.data]);
 
   const setParam = (k: string, v?: string) => {
     const sp = new URLSearchParams(params.toString());
+    if (k === "view" || k === "q") sp.delete("page");
     if (v) sp.set(k, v);
     else sp.delete(k);
     router.replace(`/tracker?${sp.toString()}`, { scroll: false });
@@ -96,6 +101,7 @@ function TrackerPageInner() {
 
   /** Changing the status filter must restart at page 1 or you land past the end of the result. */
   const setStatus = (v?: string) => {
+    setSelected([]);
     const sp = new URLSearchParams(params.toString());
     if (v) sp.set("status", v);
     else sp.delete("status");
@@ -104,11 +110,10 @@ function TrackerPageInner() {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="mx-auto w-full max-w-[1440px] space-y-5">
       <PageHeader
-        eyebrow="Pipeline"
         title="Tracker"
-        description="One record per application, from draft to offer, with the analytics that follow the same rows. Nothing here is a second copy of a dashboard."
+        description="Search, organize, and update every application from one pipeline."
         actions={
           <Button variant="outline" size="sm" onClick={() => router.push("/analytics")}>
             <BarChart3 className="h-3.5 w-3.5" /> Analytics
@@ -116,60 +121,85 @@ function TrackerPageInner() {
         }
       />
 
-      <PipelineStrip data={pipeline.data} isPending={pipeline.isPending} onStatus={setStatus} active={statusFilter} />
+      <PipelineStrip data={pipeline.data} isPending={pipeline.isPending} error={pipeline.error} onRetry={() => pipeline.refetch()} onStatus={setStatus} active={statusFilter} />
 
-      {/* toolbar */}
-      <div className="flex flex-wrap items-center gap-2">
-        <SegmentedControl
-          ariaLabel="Tracker view"
-          value={view as "board" | "list"}
-          onChange={(v) => setParam("view", v)}
-          options={[
-            { value: "board" as const, label: (<><Columns3 className="h-3.5 w-3.5" /> Board</>) },
-            { value: "list" as const, label: (<><List className="h-3.5 w-3.5" /> List</>) },
-          ]}
-        />
-        <InfoButton
-          title="Board vs list"
-          body={
-            <>
-              <p><b>Board</b> shows one column per status, 12 cards each; drag a card to another column to change its status.</p>
-              <p><b>List</b> is a dense table with checkboxes for bulk status changes, 25 rows per page.</p>
-            </>
-          }
-        />
+      <div className="glass-sheet rounded-2xl p-3 sm:p-4">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+          <form
+            role="search"
+            className="flex min-w-0 flex-1 items-center gap-2"
+            onSubmit={(event) => {
+              event.preventDefault();
+              setSelected([]);
+              const form = new FormData(event.currentTarget);
+              const value = String(form.get("q") ?? "").trim();
+              setParam("q", value || undefined);
+            }}
+          >
+            <div className="relative min-w-0 flex-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input key={query} name="q" defaultValue={query} placeholder="Search roles or companies" aria-label="Search tracked applications" className="pl-9" />
+            </div>
+            <Button type="submit" variant="outline" size="icon" aria-label="Search applications">
+              <Search className="h-4 w-4" />
+            </Button>
+          </form>
 
-        {/* status chips: one scrollable rail on phones, a wrap on desktop. Wrapped
-            on a 390px screen they pushed the results below the fold. */}
-        <div className="no-scrollbar fade-x -mx-1 flex w-full gap-1.5 overflow-x-auto px-1 pb-0.5 sm:mx-0 sm:w-auto sm:flex-wrap sm:overflow-visible sm:px-0">
+          <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+            <SegmentedControl
+              ariaLabel="Tracker view"
+              value={view}
+              onChange={(nextView) => {
+                setSelected([]);
+                setParam("view", nextView);
+              }}
+              options={[
+                { value: "board" as const, label: (<><Columns3 className="h-3.5 w-3.5" /> Board</>) },
+                { value: "list" as const, label: (<><List className="h-3.5 w-3.5" /> List</>) },
+              ]}
+            />
+            <Button className="ml-auto sm:ml-0" onClick={() => setParam("new", "1")}>
+              <Plus className="h-4 w-4" /> Log application
+            </Button>
+          </div>
+        </div>
+
+        <div className="mt-3 flex items-center gap-2 border-t border-border pt-3">
           <InfoButton
             title="Status filters"
             body={
               <>
-                <p>Every application sits in exactly one status: saved, applied, replied, interview, offer, rejected or ghosted.</p>
-                <p>Click a chip to filter the view; counts reflect the current page. Ghosted flips automatically after 14 days of silence.</p>
+                <p>Every application sits in exactly one status: saved, applied, viewed, screening, interview, offer, rejected, ghosted, or withdrawn.</p>
+                <p>Counts show your complete pipeline, including applications on other pages.</p>
               </>
             }
           />
-          <Badge tone={statusFilter ? "neutral" : "azure"} className="shrink-0 cursor-pointer" onClick={() => setStatus(undefined)}>
-            all
-          </Badge>
-          {BOARD_COLUMNS.map((s) => (
-            <Badge key={s} tone={statusFilter === s ? "azure" : "neutral"} className="shrink-0 cursor-pointer capitalize" onClick={() => setStatus(statusFilter === s ? undefined : s)}>
-              {STATUS_META[s].label} · {byStatus[s]?.length ?? 0}
-            </Badge>
-          ))}
+          <div className="no-scrollbar fade-x flex min-w-0 gap-1.5 overflow-x-auto pb-0.5">
+            <button type="button" onClick={() => setStatus(undefined)} aria-pressed={!statusFilter} className={cn("shrink-0 rounded-full border px-3 py-1 text-[11px] font-semibold capitalize", !statusFilter ? "border-primary bg-primary text-white" : "border-border bg-card text-muted-foreground")}>
+              All · {pipeline.data?.total ?? 0}
+            </button>
+            {TRACKER_COLUMNS.map((status) => (
+              <button
+                key={status}
+                type="button"
+                onClick={() => setStatus(statusFilter === status ? undefined : status)}
+                aria-pressed={statusFilter === status}
+                className={cn("shrink-0 rounded-full border px-3 py-1 text-[11px] font-semibold capitalize transition-colors", statusFilter === status ? "border-primary bg-primary text-white" : "border-border bg-card text-muted-foreground hover:bg-muted")}
+              >
+                {STATUS_META[status].label} · {pipeline.data?.counts[status] ?? 0}
+              </button>
+            ))}
+          </div>
+          <p className="hidden shrink-0 text-xs text-muted-foreground sm:block">
+            {list.data?.pagination.total_count ?? 0} result{list.data?.pagination.total_count === 1 ? "" : "s"}
+          </p>
         </div>
-
-        <Button className="w-full sm:ml-auto sm:w-auto" onClick={() => setParam("new", "1")}>
-          <Plus className="h-4 w-4" /> Log application <span className="ml-1 hidden opacity-70 sm:inline">c</span>
-        </Button>
       </div>
 
       {selected.length > 0 && (
         <InlineBanner tone="info" title={`${selected.length} selected`}>
           <div className="mt-2 flex flex-wrap gap-1.5">
-            {BOARD_COLUMNS.map((s) => (
+            {TRACKER_COLUMNS.map((s) => (
               <Button key={s} size="sm" variant="outline" onClick={() => bulkMove.mutate(s)} className="capitalize">
                 {STATUS_META[s].label}
               </Button>
@@ -195,17 +225,23 @@ function TrackerPageInner() {
         <ErrorState error={list.error} onRetry={() => list.refetch()} />
       ) : (list.data?.items?.length ?? 0) === 0 ? (
         <EmptyState
-          title="Nothing tracked yet"
-          description="Capture a posting by URL, track one from Discover, or log an application manually, every record gets a status, a date and a next action."
+          title={query || statusFilter ? "No applications match these filters" : "Nothing tracked yet"}
+          description={
+            query || statusFilter
+              ? "Try another search or choose a different status."
+              : "Capture a posting by URL, track one from Discover, or log an application manually."
+          }
           action={
-            <div className="flex gap-2">
-              <Button onClick={() => setParam("new", "1")}>
-                <Plus className="h-4 w-4" /> Log application
-              </Button>
-              <Button variant="azure" onClick={() => router.push("/capture")}>
-                Capture a URL
-              </Button>
-            </div>
+            query || statusFilter ? undefined : (
+              <div className="flex gap-2">
+                <Button onClick={() => setParam("new", "1")}>
+                  <Plus className="h-4 w-4" /> Log application
+                </Button>
+                <Button variant="azure" onClick={() => router.push("/capture")}>
+                  Capture a URL
+                </Button>
+              </div>
+            )
           }
         />
       ) : view === "list" ? (
@@ -216,8 +252,8 @@ function TrackerPageInner() {
            grid-cols-4 into this grid made the first four tracks minmax(0,1fr),
            which collapse to ~44px while the auto tracks held their 240px floor,
            so the lanes overlapped each other on laptop widths. Keep it auto-only. */
-        <div className="grid snap-x snap-proximity gap-3 overflow-x-auto pb-4 [grid-auto-flow:column] [grid-auto-columns:minmax(240px,1fr)]">
-          {BOARD_COLUMNS.map((col) => (
+        <div className="grid snap-x snap-proximity gap-3 overflow-x-auto pb-4 [grid-auto-flow:column] [grid-auto-columns:minmax(260px,1fr)]">
+          {TRACKER_COLUMNS.map((col) => (
             <section
               key={col}
               onDragOver={(e) => {
@@ -237,7 +273,7 @@ function TrackerPageInner() {
                   <span className="h-2.5 w-2.5 rounded-full" style={{ background: STATUS_META[col].color }} />
                   {STATUS_META[col].label}
                 </span>
-                <span className="tnum text-xs font-bold text-muted-foreground">{byStatus[col]?.length ?? 0}</span>
+                <span className="tnum text-xs font-bold text-muted-foreground">{pipeline.data?.counts[col] ?? byStatus[col]?.length ?? 0}</span>
               </header>
 
               <div className="space-y-2">
@@ -282,7 +318,10 @@ function TrackerPageInner() {
           page={page}
           pageSize={pageSize}
           totalCount={list.data.pagination.total_count ?? 0}
-          onPage={(p) => setParam("page", p > 1 ? String(p) : undefined)}
+          onPage={(p) => {
+            setSelected([]);
+            setParam("page", p > 1 ? String(p) : undefined);
+          }}
           className="px-1"
         />
       )}
@@ -300,14 +339,19 @@ function TrackerPageInner() {
 function PipelineStrip({
   data,
   isPending,
+  error,
+  onRetry,
   onStatus,
   active,
 }: {
   data?: Pipeline;
   isPending: boolean;
+  error: unknown;
+  onRetry: () => void;
   onStatus: (status?: string) => void;
   active: string | null;
 }) {
+  if (error) return <ErrorState error={error} onRetry={onRetry} />;
   if (isPending || !data) {
     return (
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-7">

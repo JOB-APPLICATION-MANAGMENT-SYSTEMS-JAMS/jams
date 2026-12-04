@@ -1,12 +1,12 @@
 /**
  * Seeded feed content for the redesigned Discover surface.
  *
- * The community feed (problems, open roles, finished work and testimonials) has
+ * The community feed (open roles and finished work) has
  * no backend table yet, so it ships as clearly-typed demo rows - the same call
  * the events and platform-job pages already make. Profile identity, matched
  * roles and events on the same screen stay live.
  */
-export type FeedPostKind = "problem" | "role" | "work" | "testimonial";
+export type FeedPostKind = "role" | "work";
 
 export type FeedPost = {
   id: string;
@@ -15,7 +15,6 @@ export type FeedPost = {
   authorRole?: string;
   avatarTone: "orange" | "sand" | "green" | "slate";
   meta: string;
-  status?: { label: string; tone: "urgent" | "open" };
   title: string;
   body: string;
   media?: { kind: "images"; count: number } | { kind: "video" };
@@ -28,23 +27,6 @@ export type FeedPost = {
 };
 
 export const FEED_POSTS: FeedPost[] = [
-  {
-    id: "problem-burst-pipe",
-    kind: "problem",
-    author: "Amaka Obi",
-    authorRole: "Hirer",
-    avatarTone: "orange",
-    meta: "Posted 2 hours ago · Port Harcourt",
-    status: { label: "Urgent", tone: "urgent" },
-    title: "Burst pipe under the kitchen sink, need a plumber today",
-    body: "Water is leaking behind the cabinet. I need someone who can come this afternoon and fix the joint properly.",
-    media: { kind: "images", count: 4 },
-    tags: ["Plumber", "GRA Phase 2"],
-    likes: 24,
-    comments: 8,
-    shares: 2,
-    cta: { label: "Apply Now", href: "/discover/problems", variant: "primary" },
-  },
   {
     id: "role-industrial-electrician",
     kind: "role",
@@ -59,7 +41,7 @@ export const FEED_POSTS: FeedPost[] = [
     comments: 12,
     shares: 5,
     saved: true,
-    cta: { label: "Apply Now", href: "/discover/roles", variant: "primary" },
+    cta: { label: "Browse roles", href: "/discover/roles", variant: "primary" },
   },
   {
     id: "work-solar-inverter",
@@ -77,21 +59,6 @@ export const FEED_POSTS: FeedPost[] = [
     shares: 9,
     saved: true,
     cta: { label: "Hire Chidi", href: "/discover/roles", variant: "primary" },
-  },
-  {
-    id: "testimonial-rewiring",
-    kind: "testimonial",
-    author: "Tunde Bello",
-    avatarTone: "orange",
-    meta: "Testimonial · Ikeja, Lagos",
-    title: "Three-phase rewiring finished on schedule",
-    body: "Clean work, clear communication, and the inspection passed first time. Would hire again.",
-    media: { kind: "images", count: 2 },
-    tags: ["Verified", "Electrician"],
-    likes: 24,
-    comments: 8,
-    shares: 2,
-    cta: { label: "View Profile", href: "/discover/roles?mode=people", variant: "outline" },
   },
 ];
 

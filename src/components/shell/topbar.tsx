@@ -196,7 +196,7 @@ export function Topbar() {
                 className="press flex h-9 items-center gap-1 rounded-full pl-0.5 pr-1 transition-colors hover:bg-muted"
               >
                 <span className="grid h-8 w-8 place-items-center rounded-full bg-[#FFE8D6] text-[10.5px] font-bold text-[#C25E12]">{initials}</span>
-                <ChevronDown className="h-3.5 w-3.5 text-[#7C8894]" />
+                {pathname !== "/hirers" && <ChevronDown className="h-3.5 w-3.5 text-[#7C8894]" />}
               </button>
 
               {accountOpen && (

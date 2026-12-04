@@ -126,7 +126,7 @@ export function Combobox({
  *
  * Three rules make it look right:
  *   1. segments are sized by their LABEL, not divided equally. Equal widths are
- *      what made "Pitch targets" and "Apply by email" collide with their own
+ *      what made "Pitch targets" and other long labels collide with their own
  *      indicator on a 342px track - the text has nowhere to go.
  *   2. the indicator is MEASURED (`offsetLeft`/`offsetWidth`) instead of guessed
  *      from `100% / n`, so it lands on the label it belongs to at any font size,

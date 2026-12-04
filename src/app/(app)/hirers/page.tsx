@@ -8,15 +8,12 @@
  * can be ranked against your profile, tracked with one button, and answered with
  * an email address that actually exists.
  *
- * Two product rules live here:
- *   1. Without a profession the page cannot rank anything, so it asks once - right
- *      at the top, with chips - instead of showing a generic wall of jobs.
- *   2. Anyone can post. The form is the same one a company would use; the posting
- *      is marked "by a JAMS member" and sorts above the demo rows.
+ * The page asks for a profession once when needed, then ranks local business
+ * opportunities against that field and the viewer's skills.
  */
 import * as React from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import {
   ArrowUpRight,
   Briefcase,
@@ -26,16 +23,14 @@ import {
   Plus,
   Search,
   SlidersHorizontal,
-  Sparkles,
   Wifi,
-  X,
 } from "lucide-react";
 import { appFetch } from "@/lib/api";
 import { qk } from "@/lib/queries";
 import type { HirersResponse, PlatformJob } from "@/types";
-import { Badge, Button, Card, Chip, Input, Label, SegmentedControl, Select, Skeleton, Textarea } from "@/components/ui/base";
+import { Badge, Button, Card, Chip, Input, Label, Skeleton } from "@/components/ui/base";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
-import { PageHeader, PageShell } from "@/components/ui/layout";
+import { PageShell } from "@/components/ui/layout";
 import { Modal } from "@/components/ui/modal";
 import { toast } from "@/hooks/use-toast";
 import { fmt } from "@/lib/utils";
@@ -64,13 +59,11 @@ export default function HirersPage() {
 
 function HirersPageInner() {
   const router = useRouter();
-  const params = useSearchParams();
   const [text, setText] = React.useState("");
   const [q, setQ] = React.useState("");
   const [seniority, setSeniority] = React.useState("");
   const [remote, setRemote] = React.useState(false);
   const [showFilters, setShowFilters] = React.useState(false);
-  const [posting, setPosting] = React.useState(params.get("post") === "1");
   // null = follow the API. Deriving this instead of setting it in an effect keeps
   // the first paint of the prompt in the same render as the data that needs it.
   const [askChoice, setAskChoice] = React.useState<boolean | null>(null);
@@ -118,29 +111,21 @@ function HirersPageInner() {
 
   return (
     <PageShell>
-      <PageHeader
-        eyebrow="Hirers"
-        icon={<Briefcase className="h-3.5 w-3.5" />}
-        title="Jobs posted on JAMS"
-        description="Roles written by companies and members here, ranked against your field and skills. Nothing aggregated, every listing has a person behind it."
-        actions={
-          <>
-            <Button size="sm" variant="outline" onClick={() => setAskChoice(true)}>
-              <Sparkles className="h-3.5 w-3.5" /> {profession ? "Change field" : "Set my field"}
-            </Button>
-            <Button size="sm" variant="azure" onClick={() => setPosting(true)}>
-              <Plus className="h-3.5 w-3.5" /> Post a job
-            </Button>
-          </>
-        }
-      />
+      <header className="animate-fade-in-up">
+        <h1 className="font-display text-[26px] font-extrabold leading-tight tracking-tight text-foreground sm:text-[32px]">
+          Opportunities with African businesses
+        </h1>
+        <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+          Find work from Nigerian and African businesses, including freelance and contract opportunities matched to your skills.
+        </p>
+      </header>
 
       {needsProfession && !asking && (
         <Card className="border-ember/40 bg-ember/8 p-4">
           <p className="text-sm font-semibold">Tell us your field to see roles that fit</p>
-          <p className="mt-1 text-xs text-muted-foreground">You skipped it at sign-up. One answer unlocks the ranked list.</p>
+          <p className="mt-1 text-xs text-muted-foreground">Choose your field to rank opportunities against your skills.</p>
           <Button size="sm" className="mt-3" onClick={() => setAskChoice(true)}>
-            Pick my profession
+            Choose my field
           </Button>
         </Card>
       )}
@@ -231,16 +216,11 @@ function HirersPageInner() {
       ) : (jobs.data?.items.length ?? 0) === 0 ? (
         <EmptyState
           icon={<Briefcase className="h-6 w-6" />}
-          title={q || seniority || remote ? "No roles under those filters" : "No roles posted yet"}
+          title={q || seniority || remote ? "No opportunities under those filters" : "No opportunities available"}
           description={
             q || seniority || remote
-              ? "Drop a filter, or post the role you are looking for and let people come to you."
-              : "Hirers post here directly. If you are hiring, this is the fastest way to reach people already on JAMS."
-          }
-          action={
-            <Button variant="azure" onClick={() => setPosting(true)}>
-              <Plus className="h-4 w-4" /> Post a job
-            </Button>
+              ? "Adjust your search or filters to see more opportunities."
+              : "New opportunities from Nigerian and African businesses will appear here."
           }
         />
       ) : (
@@ -258,7 +238,6 @@ function HirersPageInner() {
         </div>
       )}
 
-      {posting && <PostJobDialog open onClose={() => setPosting(false)} profession={profession} />}
       <ProfessionDialog open={asking} onClose={() => setAskChoice(false)} current={profession} options={jobs.data?.professions ?? []} />
     </PageShell>
   );
@@ -364,184 +343,6 @@ function JobListing({
   );
 }
 
-/* ───────────────────────── create a job posting ──────────────────────── */
-
-function PostJobDialog({ open, onClose, profession }: { open: boolean; onClose: () => void; profession: string }) {
-  const [company, setCompany] = React.useState("");
-  const [title, setTitle] = React.useState("");
-  const [field, setField] = React.useState(profession);
-  const [seniority, setSeniority] = React.useState("mid");
-  const [location, setLocation] = React.useState("Lagos, Nigeria");
-  const [remote, setRemote] = React.useState(false);
-  const [type, setType] = React.useState("full-time");
-  const [min, setMin] = React.useState("");
-  const [max, setMax] = React.useState("");
-  const [currency, setCurrency] = React.useState("NGN");
-  const [description, setDescription] = React.useState("");
-  const [tags, setTags] = React.useState("");
-  const [email, setEmail] = React.useState("");
-
-  const post = useMutation({
-    mutationFn: () =>
-      appFetch("/hirers/jobs", {
-        method: "POST",
-        body: {
-          company: company.trim(),
-          title: title.trim(),
-          profession: field.trim() || profession,
-          seniority,
-          location: location.trim() || undefined,
-          remote,
-          employment_type: type,
-          salary_min: min ? Number(min) : undefined,
-          salary_max: max ? Number(max) : undefined,
-          currency: currency || undefined,
-          description: description.trim() || undefined,
-          tags: tags.split(",").map((t) => t.trim()).filter(Boolean),
-          contact_email: email.trim() || undefined,
-        },
-        _auth: true,
-      }),
-    meta: { invalidates: [["hirers"]], errorFallback: "Job not posted" },
-    onSuccess: () => {
-      toast("Role posted - it is live on Hirers now", "success");
-      setCompany("");
-      setTitle("");
-      setDescription("");
-      setTags("");
-      onClose();
-    },
-  });
-
-  return (
-    <Modal open={open} onClose={onClose} label="Post a job" className="max-w-2xl">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="font-display text-lg font-bold">Post a role</p>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            Written for people already on JAMS: it is ranked against their field and skills, and one tap adds it to their tracker.
-          </p>
-        </div>
-        <button onClick={onClose} aria-label="Close" className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground">
-          <X className="h-4 w-4" />
-        </button>
-      </div>
-
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <div>
-          <Label>Company</Label>
-          <Input aria-label="Company" value={company} onChange={(e) => setCompany(e.target.value)} placeholder="Paystack" />
-        </div>
-        <div>
-          <Label>Role title</Label>
-          <Input aria-label="Role title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Frontend Engineer" />
-        </div>
-        <div>
-          <Label>Profession this is for</Label>
-          <Input aria-label="Profession this is for" value={field} onChange={(e) => setField(e.target.value)} placeholder="software engineering" />
-        </div>
-        <div>
-          <Label>Seniority</Label>
-          <Select aria-label="Seniority" value={seniority} onChange={(e) => setSeniority(e.target.value)}>
-            {["intern", "junior", "mid", "senior", "staff", "lead"].map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </Select>
-        </div>
-        <div>
-          <Label>Location</Label>
-          <Input aria-label="Location" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Lagos, Nigeria" />
-        </div>
-        <div>
-          <Label>Type</Label>
-          <Select aria-label="Employment type" value={type} onChange={(e) => setType(e.target.value)}>
-            {["full-time", "part-time", "contract", "internship"].map((t) => (
-              <option key={t} value={t}>
-                {t}
-              </option>
-            ))}
-          </Select>
-        </div>
-        <div className="grid grid-cols-3 gap-2 sm:col-span-2">
-          <div>
-            <Label>Currency</Label>
-            <Select aria-label="Currency" value={currency} onChange={(e) => setCurrency(e.target.value)}>
-              {Object.keys(CURRENCY).map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </Select>
-          </div>
-          <div>
-            <Label>Salary min</Label>
-            <Input aria-label="Salary min" type="number" value={min} onChange={(e) => setMin(e.target.value)} placeholder="9000000" />
-          </div>
-          <div>
-            <Label>Salary max</Label>
-            <Input aria-label="Salary max" type="number" value={max} onChange={(e) => setMax(e.target.value)} placeholder="14000000" />
-          </div>
-        </div>
-      </div>
-
-      <div className="mt-3">
-        <Label>Description</Label>
-        <Textarea
-          aria-label="Description"
-          rows={4}
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          placeholder="What the person will own, the stack, and what the first ninety days look like."
-        />
-      </div>
-
-      <div className="mt-3 grid gap-3 sm:grid-cols-2">
-        <div>
-          <Label>Tags (comma separated)</Label>
-          <Input aria-label="Tags" value={tags} onChange={(e) => setTags(e.target.value)} placeholder="react, typescript, testing" />
-        </div>
-        <div>
-          <Label>Contact email (optional)</Label>
-          <Input aria-label="Contact email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="jobs@company.com" />
-        </div>
-      </div>
-
-      {/* a binary choice is a set, not a button that changes its own label: the
-          same two-segment control as every other exclusive choice in JAMS */}
-      <div className="mt-3">
-        <Label>Work arrangement</Label>
-        <SegmentedControl
-          ariaLabel="Work arrangement"
-          value={remote ? "remote" : "onsite"}
-          onChange={(v) => setRemote(v === "remote")}
-          options={[
-            {
-              value: "remote" as const,
-              label: (
-                <>
-                  <Wifi className="h-3.5 w-3.5 shrink-0" /> Remote
-                </>
-              ),
-            },
-            { value: "onsite" as const, label: "On-site / hybrid" },
-          ]}
-        />
-      </div>
-
-      <div className="mt-4 flex flex-col-reverse gap-2 border-t border-border pt-3 sm:flex-row sm:items-center sm:justify-end">
-        <Button variant="ghost" onClick={onClose}>
-          Cancel
-        </Button>
-        <Button variant="azure" onClick={() => post.mutate()} disabled={post.isPending || !company.trim() || !title.trim() || !(field.trim() || profession)}>
-          {post.isPending ? "Posting…" : "Post role"}
-        </Button>
-      </div>
-    </Modal>
-  );
-}
-
 /* ─────────────────────────── the profession ask ──────────────────────── */
 
 function ProfessionDialog({
@@ -572,8 +373,7 @@ function ProfessionDialog({
     <Modal open={open} onClose={onClose} label="Your profession" className="max-w-md">
       <p className="font-display text-lg font-bold">What do you do?</p>
       <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-        This is the one answer the whole network uses: Hirers ranks roles by it, Discover finds people who share it, and Event suggestions follow it.
-        It is stored on your profile, so you are only asked once.
+        This helps rank opportunities for your skills and is stored on your profile.
       </p>
       <div className="mt-3 flex flex-wrap gap-1.5">
         {options.slice(0, 10).map((p) => (
@@ -603,7 +403,7 @@ function ProfessionDialog({
       </div>
       <div className="mt-4 flex items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
-          <CalendarClock className="h-3 w-3" /> change it any time from Hirers
+          <CalendarClock className="h-3 w-3" /> used to personalize your results
         </span>
         <Button variant="azure" onClick={() => save.mutate()} disabled={save.isPending || !shown.trim()}>
           {save.isPending ? "Saving…" : "Use this field"}

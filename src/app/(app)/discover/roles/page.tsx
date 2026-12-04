@@ -4,14 +4,12 @@
 import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
-import { Briefcase, Building2, Mail, Radar, RefreshCw, Search, SlidersHorizontal, Users } from "lucide-react";
+import { Briefcase, Building2, Radar, RefreshCw, Search, SlidersHorizontal } from "lucide-react";
 import { appFetch } from "@/lib/api";
 import { qk } from "@/lib/queries";
 import type { SearchResponse } from "@/types";
 import { JobCard } from "@/features/jobs/job-card";
 import { PitchTargets } from "@/features/jobs/pitch-targets";
-import { EmailJobs } from "@/features/jobs/email-jobs";
-import { PeopleDirectory } from "@/features/network/people-directory";
 import { Card, Button, Input, Skeleton, Kbd } from "@/components/ui/base";
 import { EmptyState, ErrorState, InlineBanner } from "@/components/ui/feedback";
 import { InfoButton } from "@/components/ui/modal";
@@ -80,12 +78,8 @@ function DiscoverPageInner() {
   const qParam = params.get("q") ?? "";
   const [text, setText] = React.useState(qParam);
   const [showFilters, setShowFilters] = React.useState(false);
-  // `social` was the old name for apply-by-email; keep the deep links working
-  const rawMode = params.get("mode") ?? "jobs";
-  const requested = rawMode === "social" ? "email" : rawMode;
-  const mode: "jobs" | "pitch" | "email" | "people" = (["jobs", "pitch", "email", "people"] as const).includes(requested as never)
-    ? (requested as "jobs" | "pitch" | "email" | "people")
-    : "jobs";
+  const rawMode = params.get("mode");
+  const mode: "jobs" | "pitch" = rawMode === "pitch" ? "pitch" : "jobs";
 
   const inputRef = React.useRef<HTMLInputElement>(null);
 
@@ -176,10 +170,7 @@ function DiscoverPageInner() {
         <h1 className="mt-1 text-[26px] font-extrabold tracking-[-0.025em]">Open roles</h1>
         <p className="mt-1 text-[12.5px] text-muted-foreground">Every free board in one place, plus companies worth a direct pitch.</p>
       </header>
-      {/* mode tabs: jobs (free boards) · pitch targets (companies with no opening) ·
-          apply by email. Labels shorten under sm - three equal segments carrying
-          "Pitch targets" and "Apply by email" overflow a 342px track and push the
-          travelling indicator off its own label. */}
+      {/* Jobs and direct-pitch targets are the two supported discovery modes. */}
       <div className="flex flex-wrap items-center gap-2">
         <SegmentedControl
           ariaLabel="Discover mode"
@@ -204,30 +195,10 @@ function DiscoverPageInner() {
                 </>
               ),
             },
-            {
-              value: "email" as const,
-              label: (
-                <>
-                  <Mail className="h-3.5 w-3.5 shrink-0" />
-                  <span className="hidden sm:inline">Apply by email</span>
-                  <span className="sm:hidden">Email</span>
-                </>
-              ),
-            },
-            {
-              value: "people" as const,
-              label: (
-                <>
-                  <Users className="h-3.5 w-3.5 shrink-0" />
-                  <span className="hidden sm:inline">People</span>
-                  <span className="sm:hidden">People</span>
-                </>
-              ),
-            },
           ]}
         />
         <InfoButton
-          title="Three ways to find your next role"
+          title="Two ways to find your next role"
           body={
             <>
               <p>
@@ -236,22 +207,12 @@ function DiscoverPageInner() {
               <p>
                 <b>Pitch targets</b> finds Nigerian companies with no open role but an official email: send the pitch anyway.
               </p>
-              <p>
-                <b>Apply by email</b> lists only the postings that publish an address (including the HN “Who is hiring” thread), so you can send your
-                application straight to a person.
-              </p>
-              <p>
-                <b>People</b> is the other direction: cards posted by people and companies on JAMS, with what they offer, how to reach them, and
-                public resumes other members can rate and review.
-              </p>
             </>
           }
         />
       </div>
 
       {mode === "pitch" && <PitchTargets />}
-      {mode === "email" && <EmailJobs />}
-      {mode === "people" && <PeopleDirectory />}
       {mode === "jobs" && (
         <>
       {/* Query bar: only the input row sticks. The chip rows below used to travel with it and
@@ -445,6 +406,7 @@ function DiscoverPageInner() {
                 <JobCard
                   job={job}
                   onOpen={() => router.push(`/jobs/${job.id}`)}
+                  onApply={() => router.push(`/jobs/${job.id}`)}
                   onPrepare={() => router.push(`/studio?job=${job.id}`)}
                 />
               </div>

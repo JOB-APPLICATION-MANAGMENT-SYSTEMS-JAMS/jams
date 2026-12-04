@@ -3,7 +3,7 @@
 /** Result card (§25.1): title · company · salary · posted-ago · source badge · explainable score. */
 import * as React from "react";
 import { useMutation } from "@tanstack/react-query";
-import { Check, ExternalLink, FileText, Send, ThumbsDown, ThumbsUp, X } from "lucide-react";
+import { Check, ExternalLink, FileText, ThumbsDown, ThumbsUp, X } from "lucide-react";
 import { appFetch } from "@/lib/api";
 import { Badge, Button } from "@/components/ui/base";
 import { cn, fmt } from "@/lib/utils";
@@ -13,11 +13,13 @@ import { toast } from "@/hooks/use-toast";
 export function JobCard({
   job,
   onOpen,
+  onApply,
   onPrepare,
   dense = false,
 }: {
   job: JobPosting;
   onOpen?: () => void;
+  onApply?: () => void;
   /** hand this posting to Resume Studio; never marks it as applied */
   onPrepare?: () => void;
   dense?: boolean;
@@ -33,34 +35,6 @@ export function JobCard({
     mutationFn: () => appFetch<unknown>("/capture", { method: "POST", body: { source: "paste", url: job.url, page: { title: `${job.title}, ${job.company.name}`, company_guess: job.company.name, text_excerpt: job.description_snippet }, action: "create_draft" }, _auth: true }),
     meta: { invalidates: [["applications"], ["jobs"], ["streaks"], ["analytics"]] },
     onSuccess: () => toast("Saved to tracker as a draft application", "success"),
-  });
-
-  /**
-   * Auto-apply: track it, then send by email when SMTP is configured (Gmail
-   * compose hand-off otherwise). With no email for the company it opens the
-   * posting instead: the manual path is never taken away, and either way the
-   * attempt lands in the tracker.
-   */
-  const autoApply = useMutation({
-    mutationFn: async () => {
-      const cap = await appFetch<{ application_id: string }>("/capture", {
-        method: "POST",
-        body: { source: "paste", url: job.url, page: { title: `${job.title}, ${job.company.name}`, company_guess: job.company.name, text_excerpt: job.description_snippet }, action: "create_draft", kind: "application", contact_email: job.contact_email ?? undefined },
-        _auth: true,
-      });
-      return appFetch<{ mode: "sent" | "compose" | "open"; compose_url?: string; email?: string; url?: string | null; reason?: string }>(`/applications/${cap.application_id}/auto-apply`, { method: "POST", body: {}, _auth: true });
-    },
-    meta: { invalidates: [["applications"], ["jobs"], ["outreach"], ["streaks"], ["analytics"]], errorFallback: "Auto-apply failed" },
-    onSuccess: (res) => {
-      if (res.mode === "sent") toast(`Application sent to ${res.email}`, "success");
-      else if (res.mode === "compose" && res.compose_url) {
-        window.open(res.compose_url, "_blank", "noopener");
-        toast("Gmail compose opened; press Send there", "info");
-      } else {
-        if (res.url) window.open(res.url, "_blank", "noopener");
-        toast(res.reason ?? "Opened the posting so you can apply manually", "info");
-      }
-    },
   });
 
   const scoreTone = job.score >= 75 ? "mint" : job.score >= 50 ? "azure" : "amber";
@@ -80,11 +54,6 @@ export function JobCard({
               {job.title}
             </button>
         {job.applied && <Badge tone="mint">applied ✓</Badge>}
-        {job.contact_email && (
-          <Badge tone="mint" title={`Apply address: ${job.contact_email}`}>
-            email ✓
-          </Badge>
-        )}
         {job.company.tier && <Badge tone={job.company.tier === "dream" ? "orchid" : job.company.tier === "reach" ? "azure" : "amber"}>{job.company.tier}</Badge>}
           </div>
           <p className="truncate text-sm text-muted-foreground">
@@ -154,9 +123,11 @@ export function JobCard({
             <FileText className="h-3.5 w-3.5" /> Prepare
           </Button>
         )}
-        <Button size="sm" variant="outline" onClick={() => autoApply.mutate()} disabled={autoApply.isPending || job.applied} title="Track it and send my application by email (opens the posting when no email is known)">
-          <Send className="h-3.5 w-3.5" /> {autoApply.isPending ? "Sending…" : "Auto-apply"}
-        </Button>
+        {onApply && (
+          <Button size="sm" variant="outline" onClick={onApply}>
+            <ExternalLink className="h-3.5 w-3.5" /> {job.applied ? "View role" : "Apply"}
+          </Button>
+        )}
         <a href={job.url} target="_blank" rel="noreferrer" className="inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-xs font-medium text-muted-foreground hover:bg-muted">
           <ExternalLink className="h-3.5 w-3.5" /> Open
         </a>

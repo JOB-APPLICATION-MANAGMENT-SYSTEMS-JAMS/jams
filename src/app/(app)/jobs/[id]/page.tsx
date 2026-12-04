@@ -92,7 +92,7 @@ export default function JobDetailPage() {
           </Button>
           <a href={j.url} target="_blank" rel="noreferrer">
             <Button variant="outline">
-              <ExternalLink className="h-4 w-4" /> Open original
+              <ExternalLink className="h-4 w-4" /> Apply on company site
             </Button>
           </a>
         </div>

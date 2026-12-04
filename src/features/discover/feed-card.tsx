@@ -1,9 +1,7 @@
 "use client";
 
 /**
- * A feed post, in the four shapes the reference defines: an urgent problem with
- * a photo grid, an open role from a verified company, finished work with a video,
- * and a written testimonial with two photos.
+ * A feed post for an open role or finished work.
  */
 import * as React from "react";
 import Link from "next/link";
@@ -16,11 +14,6 @@ const AVATAR_TONES = {
   sand: "bg-[#FBF0E3] text-[#A56A31]",
   green: "bg-[#E9F7EF] text-[#237A4A]",
   slate: "bg-[#E9EEF2] text-[#4A5866]",
-} as const;
-
-const STATUS_TONES = {
-  urgent: "bg-[#FFF4E8] text-[#C2711F]",
-  open: "bg-[#FFF1E6] text-[#C25E12]",
 } as const;
 
 function initials(name: string) {
@@ -104,9 +97,6 @@ export function FeedCard({ post }: { post: FeedPost }) {
           </div>
           <p className="mt-[3px] text-[11px] text-muted-foreground">{post.meta}</p>
         </div>
-        {post.status && (
-          <span className={cn("shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold", STATUS_TONES[post.status.tone])}>{post.status.label}</span>
-        )}
       </header>
 
       <h2 className="mt-3 text-[17px] font-bold leading-[1.3] tracking-[-0.015em] sm:text-[18px]">{post.title}</h2>
