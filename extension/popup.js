@@ -1,4 +1,4 @@
-/** JAMS Autofill popup — sign in once, then fill / save from any job page. */
+/** JAMS Autofill popup - sign in once, then fill / save from any job page. */
 
 const $ = (id) => document.getElementById(id);
 
@@ -34,10 +34,10 @@ function friendly(e) {
     return "Can't reach the JAMS backend. Check your connection and try again.";
   }
   if (/token expired|not authenticated|request failed \(401\)|refresh token/i.test(m)) {
-    return "Session expired — sign in again.";
+    return "Session expired - sign in again.";
   }
   if (/unknown message/i.test(m)) {
-    return "Extension was updated — click ⟲ (reload) on JAMS Autofill in chrome://extensions, then try again.";
+    return "Extension was updated - click ⟲ (reload) on JAMS Autofill in chrome://extensions, then try again.";
   }
   if (/invalid email or password/i.test(m)) {
     return "That email and password don't match an account.";
@@ -53,7 +53,7 @@ async function activeTab() {
   return tab;
 }
 
-/** Buttons show a busy label while a job runs — the fade has a job to do. */
+/** Buttons show a busy label while a job runs - the fade has a job to do. */
 function busy(on, label) {
   for (const id of ["fill", "capture", "login", "logout", "edit"]) {
     const el = $(id);
@@ -64,7 +64,7 @@ function busy(on, label) {
 }
 
 let apiBase = "";
-/** The web app on the same backend — auth deep-links land back where you were. */
+/** The web app on the same backend - auth deep-links land back where you were. */
 function webBase() {
   return apiBase.includes("localhost") ? "http://localhost:3000" : "https://frontend-v0-lilac.vercel.app";
 }
@@ -73,7 +73,7 @@ function profileUrl() {
   return `${webBase()}/autofill`;
 }
 
-/* password reveal + signup link — delegated so they register even if the DOM
+/* password reveal + signup link - delegated so they register even if the DOM
    rearranges, and can never break the handlers registered after them */
 document.addEventListener("click", (e) => {
   const t = e.target;
@@ -159,7 +159,7 @@ function renderBreakdown(r) {
     addRow(fillUl, {
       cls: d.confidence >= 0.85 ? "green" : "amber",
       label: d.label,
-      sub: `${d.value || "—"} · ${Math.round(d.confidence * 100)}% · ${d.method}`,
+      sub: `${d.value || "-"} · ${Math.round(d.confidence * 100)}% · ${d.method}`,
     })
   );
   if (details.length > 12) addMore(fillUl, details.length - 12);
@@ -193,7 +193,7 @@ async function recoverSession() {
   clearBreakdown();
   await refresh(); // sign-in pane, backend + email prefilled
   if (remembered && !$("email").value) $("email").value = remembered;
-  say("Session expired — sign in again.", "err");
+  say("Session expired - sign in again.", "err");
 }
 
 async function refresh() {
@@ -258,14 +258,14 @@ $("fill").addEventListener("click", async () => {
     if (!r.filled) {
       say(
         r.skipped
-          ? "Nothing filled — the profile has no matching details yet. Press ✎ Edit to add them."
+          ? "Nothing filled - the profile has no matching details yet. Press ✎ Edit to add them."
           : "No form fields found on this page.",
         "err"
       );
       return;
     }
     const lines = [`Filled ${r.filled} field(s).`];
-    if (r.flagged) lines.push(`${r.flagged} amber — lower confidence, review those.`);
+    if (r.flagged) lines.push(`${r.flagged} amber - lower confidence, review those.`);
     if (r.skipped) lines.push(`${r.skipped} skipped.`);
     say(lines.join("\n"), "ok");
   } catch (e) {

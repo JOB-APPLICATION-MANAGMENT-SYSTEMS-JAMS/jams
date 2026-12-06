@@ -23,7 +23,6 @@ import {
   Compass,
   Download,
   FileText,
-  Flame,
   LogOut,
   Plus,
   Search,
@@ -210,9 +209,6 @@ export function Topbar() {
                     <div className="my-1 h-px bg-border" />
                     <Link href="/profile" role="menuitem" onClick={() => setAccountOpen(false)} className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
                       <User className="h-4 w-4" /> View profile
-                    </Link>
-                    <Link href="/streaks" role="menuitem" onClick={() => setAccountOpen(false)} className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
-                      <Flame className="h-4 w-4" /> Daily streak
                     </Link>
                     <Link href="/settings" role="menuitem" onClick={() => setAccountOpen(false)} className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
                       <Settings className="h-4 w-4" /> Account and preferences

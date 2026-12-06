@@ -13,7 +13,7 @@ import { Badge, Button, Card, Input, Label, Skeleton } from "@/components/ui/bas
 import { PageHeader } from "@/components/ui/layout";
 import { SegmentedControl } from "@/components/ui/menu";
 import { useMounted } from "@/hooks/use-mounted";
-import { InlineBanner } from "@/components/ui/feedback";
+import { ErrorState, InlineBanner } from "@/components/ui/feedback";
 import { fmt } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
 
@@ -78,14 +78,30 @@ export default function SettingsPage() {
     }
   };
 
-  if (me.isPending) return <Skeleton className="h-96 w-full" />;
+  if (me.isPending) {
+    return (
+      <div className="mx-auto w-full max-w-[1080px] space-y-5">
+        <PageHeader eyebrow="Preferences" title="Settings" description="Account, defaults, appearance and your data. Everything is exportable and nothing is locked in." />
+        <Skeleton className="h-96 w-full" />
+      </div>
+    );
+  }
+  if (me.error) {
+    return (
+      <div className="mx-auto w-full max-w-[1080px] space-y-5">
+        <PageHeader eyebrow="Preferences" title="Settings" description="Account, defaults, appearance and your data. Everything is exportable and nothing is locked in." />
+        <ErrorState error={me.error} onRetry={() => me.refetch()} />
+      </div>
+    );
+  }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
+    <div className="mx-auto w-full max-w-[1080px] space-y-5">
       <PageHeader eyebrow="Preferences" title="Settings" description="Account, defaults, appearance and your data. Everything is exportable and nothing is locked in." />
 
+      <div className="grid gap-4 lg:grid-cols-2">
       {/* account */}
-      <Card className="p-5">
+      <Card className="h-full p-4 sm:p-5">
         <h2 className="eyebrow mb-3">Account</h2>
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
@@ -118,7 +134,7 @@ export default function SettingsPage() {
       </Card>
 
       {/* goals */}
-      <Card className="p-5">
+      <Card className="h-full p-4 sm:p-5">
         <h2 className="eyebrow mb-3">Defaults</h2>
         <div className="flex flex-wrap items-end gap-3">
           <div>
@@ -136,7 +152,7 @@ export default function SettingsPage() {
       </Card>
 
       {/* appearance */}
-      <Card className="p-5">
+      <Card className="h-full p-4 sm:p-5">
         <h2 className="eyebrow mb-3">Appearance</h2>
         {/* three exclusive choices → one segmented control, like every other
             exclusive choice in the app (three side-by-side buttons read as three
@@ -154,7 +170,7 @@ export default function SettingsPage() {
       </Card>
 
       {/* data */}
-      <Card className="p-5">
+      <Card className="h-full p-4 sm:p-5">
         <h2 className="eyebrow mb-3">Your data</h2>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => download("json")}>
@@ -170,7 +186,7 @@ export default function SettingsPage() {
       </Card>
 
       {/* source health */}
-      <Card className="p-5">
+      <Card className="h-full p-4 sm:p-5 lg:col-span-2">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="eyebrow flex items-center gap-2">
             <Database className="h-4 w-4" /> Free source health
@@ -181,6 +197,8 @@ export default function SettingsPage() {
         </div>
         {sources.isPending ? (
           <Skeleton className="h-20 w-full" />
+        ) : sources.error ? (
+          <ErrorState error={sources.error} onRetry={() => sources.refetch()} />
         ) : (
           <ul className="grid gap-2 sm:grid-cols-2">
             {sources.data!.items.map((s) => (
@@ -195,12 +213,13 @@ export default function SettingsPage() {
           </ul>
         )}
       </Card>
+      </div>
 
-      <div className="flex justify-between border-t border-border pt-5">
-        <Button variant="outline" onClick={() => router.push("/victory")}>
+      <div className="flex flex-col-reverse gap-3 border-t border-border pt-5 sm:flex-row sm:justify-between">
+        <Button variant="outline" className="w-full sm:w-auto" onClick={() => router.push("/victory")}>
           I got a job 🎉
         </Button>
-        <Button variant="destructive" onClick={signOut} disabled={signingOut}>
+        <Button variant="destructive" className="w-full sm:w-auto" onClick={signOut} disabled={signingOut}>
           <LogOut className="h-4 w-4" /> Sign out
         </Button>
       </div>

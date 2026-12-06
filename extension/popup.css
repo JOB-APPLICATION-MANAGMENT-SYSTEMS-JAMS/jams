@@ -1,4 +1,4 @@
-/* JAMS Autofill popup — design-skill pass:
+/* JAMS Autofill popup - design-skill pass:
    hierarchy (one primary action), persistent labels, semantic colors,
    no pure black/white, dark mode via prefers-color-scheme with desaturated
    tones, and a fade that only runs when the status line actually changes. */

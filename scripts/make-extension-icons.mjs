@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Generates extension/icons/icon{16,32,48,128}.png from public/jams-logo.png.
- * Pure Node (zlib only) — no image libraries needed. Renders the logo onto a
+ * Pure Node (zlib only) - no image libraries needed. Renders the logo onto a
  * rounded dark tile (matches the app's ink color) so the icon reads clearly in
  * both light and dark Chrome toolbars, then box-downsamples from a 512px master.
  *

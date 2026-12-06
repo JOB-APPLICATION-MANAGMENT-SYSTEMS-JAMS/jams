@@ -1,8 +1,8 @@
 /**
- * JAMS Autofill — content script (injected on demand, idempotent).
+ * JAMS Autofill - content script (injected on demand, idempotent).
  *
  * describe(): the form fields on this page (name/id/label/autocomplete/
- *            placeholder/type) in one stable order — the background sends that
+ *            placeholder/type) in one stable order - the background sends that
  *            array to POST /autofill/match and results come back keyed by the
  *            same index (§35.2 confidence tiers). Covers native inputs AND
  *            widget controls the site draws itself (aria-pressed buttons,
@@ -10,7 +10,7 @@
  *            application forms build their Yes/No questions.
  * fill():    write values in with the native setter + input/change events so
  *            React/Vue forms notice; widget controls are clicked (never
- *            submitting — a temporary submit-blocker guards type=submit
+ *            submitting - a temporary submit-blocker guards type=submit
  *            buttons); outline green (≥0.85) or amber (≥0.55).
  * pageMeta(): title / company guess / text excerpt for POST /capture.
  *
@@ -24,7 +24,7 @@
   /**
    * EEOC / voluntary self-ID we refuse to even send (§35.2). Gender/sex is
    * deliberately NOT here: the server fills it only from an answer the
-   * candidate explicitly saved in their profile — their choice, never a guess —
+   * candidate explicitly saved in their profile - their choice, never a guess -
    * and skips it with a visible reason when they saved none.
    */
   const SELF_ID = /disabilit|veteran|race\b|racial|ethnic|hispanic|latino|latinx|sexual orientation|transgender|non.?binary|self.?identif/i;
@@ -38,8 +38,8 @@
     }
     const wrap = el.closest("label");
     if (wrap && wrap.innerText.trim()) return wrap.innerText.trim().slice(0, 80);
-    // a label sitting NEXT to the control — Ashby renders <label for="…"> beside
-    // the input, sometimes with a dangling id — beats a placeholder like
+    // a label sitting NEXT to the control - Ashby renders <label for="…"> beside
+    // the input, sometimes with a dangling id - beats a placeholder like
     // "Start typing…" for matching. Walk: own siblings first, then ancestors'.
     // Only text-only siblings qualify, so a previous field's block never leaks in.
     let node = el;
@@ -58,10 +58,10 @@
   const signatureOf = (f) => `${f.name || ""}|${f.autocomplete || ""}|${(f.label || "").toLowerCase().slice(0, 40)}`;
 
   /**
-   * The question above a radio group: a fieldset legend, an aria label, or — as on
-   * Ashby/Nooks-style exam forms — the nearest preceding text block ("Will you now
+   * The question above a radio group: a fieldset legend, an aria label, or - as on
+   * Ashby/Nooks-style exam forms - the nearest preceding text block ("Will you now
    * or in the future require sponsorship …?"). Bounded walk: 3 ancestor levels.
-   * Returns { text, box } — box is the element to outline when filled.
+   * Returns { text, box } - box is the element to outline when filled.
    */
   function questionFor(first) {
     const fs = first.closest("fieldset");
@@ -102,7 +102,7 @@
   /**
    * Caption of one option. Native inputs often sit in a bare <span> while the
    * text lives on the wrapping div (Ashby: fieldset > div._option > span > input),
-   * so climb up to 4 ancestors — but stop before entering a box that holds the
+   * so climb up to 4 ancestors - but stop before entering a box that holds the
    * *other* options, whose text would be the whole question, not this choice.
    */
   function optionText(opt, group) {
@@ -135,7 +135,7 @@
     return null;
   }
 
-  /** "Yes"/"true"/"1" → true, "No"/"false"/"0" → false — anything else refuses to guess. */
+  /** "Yes"/"true"/"1" → true, "No"/"false"/"0" → false - anything else refuses to guess. */
   function asBool(value) {
     const v = norm(value);
     if (/^(y|yes|true|1|on)$/.test(v)) return true;
@@ -163,7 +163,7 @@
           ? [...document.querySelectorAll('input[type="radio"]')].filter((r) => r.name === el.name && r.form === el.form)
           : [el];
         const q = questionFor(group[0]);
-        if (!q.text) continue; // no question found — don't guess at bare radios
+        if (!q.text) continue; // no question found - don't guess at bare radios
         if (SELF_ID.test(q.text)) {
           excluded.push(q.text); // EEOC: not ours to answer
           continue;
@@ -199,7 +199,7 @@
     }
 
     // Widget controls: modern ATS forms (Ashby/Nooks) draw choices as
-    // <button aria-pressed> pairs or role=radio/checkbox/switch divs — there is
+    // <button aria-pressed> pairs or role=radio/checkbox/switch divs - there is
     // no <input> at all, so the loop above never sees them. Same contract as
     // native radios: one pair per question, labelled by the question, EEOC
     // excluded, nothing guessed when the question can't be found.
@@ -312,7 +312,7 @@
   }
 
   /**
-   * Click a widget so the site's own handlers record the choice — without ever
+   * Click a widget so the site's own handlers record the choice - without ever
    * letting the page submit (§35.2 guardrail: a Yes/No button that is also
    * type=submit must not send the application).
    */
@@ -343,7 +343,7 @@
       const target = box || pair.el;
       target.style.outline = item.confidence >= 0.85 ? "2px solid #10b981" : "2px solid #f59e0b";
       target.style.outlineOffset = "1px";
-      target.title = `Filled by JAMS · ${Math.round(item.confidence * 100)}% (${item.method}) — review before submitting`;
+      target.title = `Filled by JAMS · ${Math.round(item.confidence * 100)}% (${item.method}) - review before submitting`;
       pair.el.dataset.jams = item.key;
       out.push({
         index: item.field_index,
@@ -365,7 +365,7 @@
       if (el.disabled || NEVER_FILL.test(`${el.name || ""} ${el.id || ""} ${el.type || ""}`)) continue; // guardrail, twice
       if (SELF_ID.test(pair.field.label || "")) continue; // belt + braces on EEOC
 
-      // widget group: role=radio list or aria-pressed button pair — click the
+      // widget group: role=radio list or aria-pressed button pair - click the
       // choice, never write .checked (these elements have no such property)
       if (pair.widget === "group") {
         const opt = pickOption(pair.group, item.value);
@@ -431,7 +431,7 @@
     return { items: out, flagged, needsReview };
   }
 
-  /** Best-effort page metadata for POST /capture — the server parses the rest. */
+  /** Best-effort page metadata for POST /capture - the server parses the rest. */
   function pageMeta() {
     const jsonLd = [...document.querySelectorAll('script[type="application/ld+json"]')]
       .map((s) => {

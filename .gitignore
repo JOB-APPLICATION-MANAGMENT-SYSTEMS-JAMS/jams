@@ -30,7 +30,7 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# local scratch — crawler dumps (never commit)
+# local scratch - crawler dumps (never commit)
 _lc_*.html
 catalog.json
 

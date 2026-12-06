@@ -4,10 +4,10 @@
 import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Briefcase, Copy, Eye, FilePlus2, FileText, HardHat, Printer, RefreshCw, Send, Trash2, X } from "lucide-react";
+import { Briefcase, Copy, Eye, FilePlus2, FileText, Flame, HardHat, Printer, RefreshCw, Search, Send, Trash2, X } from "lucide-react";
 import { appFetch } from "@/lib/api";
 import { qk } from "@/lib/queries";
-import type { CV, JobPosting, Template } from "@/types";
+import type { CV, JobPosting, Template, Today } from "@/types";
 import { Badge, Button, Card, Input, Label, Select, Skeleton } from "@/components/ui/base";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
 import { CvShelf } from "@/features/studio/cv-shelf";
@@ -48,6 +48,11 @@ function StudioPageInner() {
   const templates = useQuery<{ items: Template[] }>({
     queryKey: qk.templates({ kind: "cv" }),
     queryFn: () => appFetch("/templates", { params: { kind: "cv" }, _auth: true }),
+  });
+
+  const today = useQuery<Today>({
+    queryKey: qk.today(),
+    queryFn: () => appFetch("/streaks/today", { _auth: true }),
   });
 
   const create = useMutation({
@@ -139,6 +144,35 @@ function StudioPageInner() {
           </Button>
         }
       />
+
+      <Card className="flex flex-col gap-4 overflow-hidden border-ember/35 bg-ember/8 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+        <div className="flex min-w-0 items-start gap-3">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-ember/15 text-ember-deep dark:text-ember-soft">
+            <Flame className="h-5 w-5" />
+          </span>
+          <div className="min-w-0">
+            <p className="eyebrow">Daily momentum</p>
+            <div className="mt-1 flex flex-wrap items-center gap-2">
+              <h2 className="font-display text-base font-bold">Build your daily job-search habit</h2>
+              <Badge tone="amber">
+                {today.data ? `${today.data.streak} day streak` : today.isError ? "Streak unavailable" : "Loading streak"}
+              </Badge>
+            </div>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+              Check new jobs daily to keep momentum and catch relevant roles early.
+            </p>
+            {today.isError && <p className="mt-1 text-xs text-destructive">Could not load streak details. You can still browse jobs posted today.</p>}
+          </div>
+        </div>
+        <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
+          <Button variant="azure" className="w-full sm:w-auto" onClick={() => router.push("/discover/roles")}>
+            <Search className="h-4 w-4" /> Find jobs posted today
+          </Button>
+          <Button variant="outline" className="w-full sm:w-auto" onClick={() => router.push("/streaks")}>
+            Streak details
+          </Button>
+        </div>
+      </Card>
 
       {jobId && (
         <Card className="border-ember/35 bg-ember/8 p-4">

@@ -4,7 +4,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Award, GraduationCap, Link2, MousePointerClick, Plus, Save, Sparkles, Trash2, UserRound } from "lucide-react";
+import { Award, GraduationCap, Link2, MousePointerClick, Plus, Save, Search, Sparkles, Trash2, UserRound } from "lucide-react";
 import { appFetch } from "@/lib/api";
 import { qk } from "@/lib/queries";
 import { Badge, Button, Card, Input, Label, Skeleton, Textarea } from "@/components/ui/base";
@@ -12,6 +12,7 @@ import { ErrorState, InlineBanner } from "@/components/ui/feedback";
 import { Portal } from "@/components/ui/modal";
 import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { PageHeader } from "@/components/ui/layout";
 
 /** Identity block: this form edits a handful of keys, the API stores more (§19.3). */
 type Identity = {
@@ -79,8 +80,9 @@ export default function ProfilePage() {
     },
   });
 
-  if (profile.isPending || !draft) return <Skeleton className="h-[60vh] w-full" />;
+  if (profile.isPending) return <Skeleton className="h-[60vh] w-full" />;
   if (profile.error) return <ErrorState error={profile.error} onRetry={() => profile.refetch()} />;
+  if (!draft) return <Skeleton className="h-[60vh] w-full" />;
 
   const id = draft.identity ?? {};
   const setId = (k: string, v: unknown) => setDraft({ ...draft, identity: { ...id, [k]: v } });
@@ -89,11 +91,23 @@ export default function ProfilePage() {
 
   return (
     <>
+      <div className="mx-auto w-full max-w-[1080px] space-y-5">
+      <PageHeader
+        eyebrow="Your workspace"
+        title="Profile"
+        description="Keep your experience, skills, and links ready for the next opportunity."
+        actions={
+          <Button size="sm" variant="outline" onClick={() => router.push("/discover")}>
+            <Search className="h-3.5 w-3.5" /> Discover jobs
+          </Button>
+        }
+      />
+
       {/* pb clears the phone-only save dock below */}
-      <div className="grid gap-5 pb-24 xl:grid-cols-[1fr_320px] xl:pb-0">
+      <div className="grid gap-5 pb-24 lg:grid-cols-[minmax(0,1fr)_300px] lg:pb-0">
         <div className="space-y-5">
         {/* completeness */}
-        <Card className="flex items-center gap-5 p-5">
+        <Card className="flex flex-col items-start gap-4 p-4 sm:flex-row sm:items-center sm:gap-5 sm:p-5">
           <div className="relative grid h-20 w-20 shrink-0 place-items-center">
             <svg viewBox="0 0 80 80" className="absolute inset-0 -rotate-90">
               <circle cx="40" cy="40" r="34" fill="none" stroke="hsl(var(--line))" strokeWidth="8" />
@@ -174,7 +188,7 @@ export default function ProfilePage() {
           <Section icon={<Sparkles className="h-4 w-4" />} title="Skills (these power ranking)" />
           <div className="space-y-2">
             {draft.skills.map((s, i) => (
-              <div key={s.id ?? i} className="flex items-center gap-2">
+              <div key={s.id ?? i} className="grid grid-cols-[minmax(0,1fr)_4.5rem_auto_auto] items-center gap-2">
                 <Input
                   value={s.name}
                   onChange={(e) => {
@@ -182,7 +196,7 @@ export default function ProfilePage() {
                     skills[i] = { ...s, name: e.target.value };
                     setDraft({ ...draft, skills });
                   }}
-                  className="flex-1"
+                  className="min-w-0"
                 />
                 <Input
                   type="number"
@@ -193,16 +207,23 @@ export default function ProfilePage() {
                     skills[i] = { ...s, years: Number(e.target.value) || null };
                     setDraft({ ...draft, skills });
                   }}
-                  className="w-20"
+                  className="w-full"
                 />
                 <button
-                  onClick={() => setDraft({ ...draft, skills: draft.skills.filter((_, j) => j !== i) })}
+                  type="button"
+                  aria-label={`${s.is_top5 ? "Remove top-5 ranking from" : "Rank"} ${s.name || "skill"}`}
+                  aria-pressed={Boolean(s.is_top5)}
+                  onClick={() => {
+                    const skills = [...draft.skills];
+                    skills[i] = { ...s, is_top5: s.is_top5 ? 0 : 1 };
+                    setDraft({ ...draft, skills });
+                  }}
                   className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-xl border", s.is_top5 ? "border-ember/60 bg-ember/14 text-ember-deep dark:text-ember-soft" : "border-border text-muted-foreground hover:border-ember/40 hover:text-foreground")}
                   title="Top-5 skill (weights ×1.5 in scoring)"
                 >
                   ★
                 </button>
-                <button onClick={() => setDraft({ ...draft, skills: draft.skills.filter((_, j) => j !== i) })} className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-muted-foreground hover:text-destructive">
+                <button type="button" aria-label={`Remove ${s.name || "skill"}`} onClick={() => setDraft({ ...draft, skills: draft.skills.filter((_, j) => j !== i) })} className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-muted-foreground hover:text-destructive">
                   <Trash2 className="h-4 w-4" />
                 </button>
               </div>
@@ -280,7 +301,7 @@ export default function ProfilePage() {
 
       {/* side rail */}
       <div className="space-y-5">
-        <Card className="sticky top-24 p-5">
+        <Card className="lg:sticky lg:top-24 p-4 sm:p-5">
           <p className="text-xs text-muted-foreground">Version {draft.version} · last saved {profile.data ? "recently" : "n/a"}</p>
           <Button className="mt-3 w-full" onClick={() => save.mutate()} disabled={save.isPending}>
             <Save className="h-4 w-4" /> {save.isPending ? "Saving…" : "Save profile"}
@@ -318,12 +339,13 @@ export default function ProfilePage() {
         </Card>
         </div>
       </div>
+      </div>
 
       {/* Phones: the form runs ~2,500px, so the primary action rides the bottom of the
           viewport instead of hiding at the end of the page. Portalled out of <main>,
           whose route-fade transform would otherwise become its containing block. */}
       <Portal>
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 px-4 py-3 backdrop-blur-md xl:hidden">
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md lg:hidden">
           <Button className="w-full" onClick={() => save.mutate()} disabled={save.isPending}>
             <Save className="h-4 w-4" /> {save.isPending ? "Saving…" : "Save profile"}
           </Button>

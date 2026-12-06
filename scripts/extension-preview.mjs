@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Local preview harness for the JAMS Autofill extension — lets you see the
+ * Local preview harness for the JAMS Autofill extension - lets you see the
  * popup and exercise the content script in a normal tab, without installing
  * the extension.
  *
@@ -33,7 +33,7 @@ function shim(state) {
 (function () {
   var state = ${JSON.stringify(state)};
   function handle(msg) {
-    if (state === "err") throw new Error("Session expired — sign in again.");
+    if (state === "err") throw new Error("Session expired - sign in again.");
     switch (msg.type) {
       case "jams:status":
         return {
@@ -56,8 +56,8 @@ function shim(state) {
             { key: "identity.work_authorization", label: "Are you legally authorized to work?", value: "Yes", confidence: 0.79, method: "label" },
           ],
           skippedFields: [
-            { field: "LinkedIn Profile URL", reason: "no profile data for identity.linkedin — add it in your profile" },
-            { field: "Disability Status", reason: "voluntary self-identification — your answer, not ours" },
+            { field: "LinkedIn Profile URL", reason: "no profile data for identity.linkedin - add it in your profile" },
+            { field: "Disability Status", reason: "voluntary self-identification - your answer, not ours" },
           ],
           excluded: ["Disability Status", "Gender", "Veteran Status"],
         };
@@ -104,7 +104,7 @@ const FORM_HTML = `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>Senior Backend Engineer — Acme Corp | Greenhouse</title>
+  <title>Senior Backend Engineer - Acme Corp | Greenhouse</title>
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"JobPosting","title":"Senior Backend Engineer",
    "datePosted":"2026-09-20","hiringOrganization":{"@type":"Organization","name":"Acme Corp"}}
@@ -151,7 +151,7 @@ const FORM_HTML = `<!doctype html>
 </html>`;
 
 /**
- * The "exam": a replica of the Ashby-hosted Nooks new-grad application — text
+ * The "exam": a replica of the Ashby-hosted Nooks new-grad application - text
  * fields, radio groups phrased as full questions, an EEOC block that must be
  * left alone, a file upload and a submit button that must never be touched.
  */
@@ -159,7 +159,7 @@ const NOOKS_HTML = `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>Software Engineer, New Grad — Nooks | Ashby</title>
+  <title>Software Engineer, New Grad - Nooks | Ashby</title>
   <style>
     :root { color-scheme: light; }
     body { font: 15px/1.55 system-ui, sans-serif; margin: 0; background: #faf8f5; color: #2b241f; }
@@ -222,7 +222,7 @@ const NOOKS_HTML = `<!doctype html>
       </div>
     </div>
 
-    <!-- label points at a dangling id, input sits in its own wrapper — like Ashby's combobox fields -->
+    <!-- label points at a dangling id, input sits in its own wrapper - like Ashby's combobox fields -->
     <div class="field">
       <label class="qhead" for="f07010a1-location">Location</label>
       <div class="inputwrap"><input id="loc" name="location" type="text" placeholder="Start typing..." /></div>
@@ -270,7 +270,7 @@ const NOOKS_HTML = `<!doctype html>
 <iframe id="jams-popup" src="/popup.html?live=1" title="JAMS Autofill"></iframe>
 <iframe id="jams-bg" src="/background.html" style="display:none" title="JAMS background"></iframe>
 
-<!-- mimic Ashby's React: clicking a Yes/No button flips aria-pressed. Note: no preventDefault —
+<!-- mimic Ashby's React: clicking a Yes/No button flips aria-pressed. Note: no preventDefault -
      these are type=submit inside a real <form>, so only JAMS's clickWidget submit-guard stops a send. -->
 <script>
   document.querySelectorAll(".yesno button").forEach(function (b) {
@@ -421,7 +421,7 @@ const BACKGROUND_HTML = `<!doctype html>
           }
           else console.warn("jams preview: login returned no token", j);
         } catch (err) {
-          console.warn("jams preview: login failed — is the local backend running on :8000?", err);
+          console.warn("jams preview: login failed - is the local backend running on :8000?", err);
         }
       }
       parent.postMessage({ jamsBgReady: true }, "*");
@@ -463,7 +463,7 @@ const LIVE_BRIDGE = `<script>
   window.chrome.tabs = {
     query: function () {
       var origin = new URL(location.href).origin;
-      return Promise.resolve([{ id: 1, active: true, url: origin + "/nooks.html", title: "Software Engineer, New Grad — Nooks" }]);
+      return Promise.resolve([{ id: 1, active: true, url: origin + "/nooks.html", title: "Software Engineer, New Grad - Nooks" }]);
     },
     create: function (opts) {
       try { window.open(opts && opts.url, "_blank"); } catch (e) { /* popup blocker */ }
@@ -538,7 +538,7 @@ http
           res.writeHead(r.status, { "Content-Type": r.headers.get("content-type") || "application/json", "Cache-Control": "no-store" });
           res.end(text);
         } catch {
-          fail(502, "Local backend is not running on :8000 — start it with: cd backend && npx tsx src/main.ts");
+          fail(502, "Local backend is not running on :8000 - start it with: cd backend && npx tsx src/main.ts");
         }
       });
       return;

@@ -1,12 +1,12 @@
 /**
- * JAMS Autofill — background service worker (MV3).
+ * JAMS Autofill - background service worker (MV3).
  *
  * Owns the network: the API token never reaches the page. Content scripts ask
  * this worker to call /autofill/schema, /autofill/match, /autofill/confirm and
  * /capture; background fetches are CORS-free thanks to host_permissions.
  *
  * Guardrails (§35.2): password / credit_card / ssn / cvv fields are never
- * filled, and nothing here ever submits a form — the human presses Send.
+ * filled, and nothing here ever submits a form - the human presses Send.
  */
 
 const PROD_API = "https://backend-v0-3aeu-omega.vercel.app/api/v1";
@@ -47,7 +47,7 @@ async function refreshSession() {
       await chrome.storage.local.set({ token, ...(next ? { refreshToken: next } : {}) });
       return true;
     } catch {
-      return false; // network down — surface the original 401 instead
+      return false; // network down - surface the original 401 instead
     }
   })().finally(() => {
     refreshing = null;
@@ -190,12 +190,12 @@ async function handle(msg) {
         );
       await Promise.all(learns);
       // the content script can still decline (e.g. no select option answers the
-      // value) — those move from details to skippedFields so the counts stay honest
+      // value) - those move from details to skippedFields so the counts stay honest
       const filledIdx = new Set((filled.items || []).map((it) => it.index));
       const shown = details.filter((d) => filledIdx.has(d.index));
       const declined = details
         .filter((d) => !filledIdx.has(d.index))
-        .map((d) => ({ field: d.label, reason: "no option in that field answered your value — pick one yourself" }));
+        .map((d) => ({ field: d.label, reason: "no option in that field answered your value - pick one yourself" }));
       const allSkipped = [...skippedFields, ...declined];
       return {
         filled: filled.items?.length ?? 0,
