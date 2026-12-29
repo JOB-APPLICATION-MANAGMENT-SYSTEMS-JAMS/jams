@@ -45,9 +45,21 @@ type QueueReview = {
   created_at: string;
 };
 
+type QueueAssessment = {
+  id: string;
+  pro_id: string;
+  pro_name: string;
+  trade: string;
+  ai_score: number;
+  ai_feedback: string;
+  submitted_at: string;
+  responses: { category: string; prompt: string; choices: string[]; selected: number | null; correct: number; rationale: string }[];
+};
+
 export default function VerificationQueuePage() {
-  const [tab, setTab] = React.useState<"credentials" | "reviews">("credentials");
+  const [tab, setTab] = React.useState<"credentials" | "reviews" | "assessments">("credentials");
   const [note, setNote] = React.useState("");
+  const [scores, setScores] = React.useState<Record<string, string>>({});
 
   const credentials = useQuery<{ items: QueueCredential[] }>({
     queryKey: ["higher-as", "queue", "credentials"],
@@ -56,6 +68,10 @@ export default function VerificationQueuePage() {
   const reviews = useQuery<{ items: QueueReview[] }>({
     queryKey: ["higher-as", "queue", "reviews"],
     queryFn: () => appFetch("/higher-as/moderation", { _auth: true }),
+  });
+  const assessments = useQuery<{ items: QueueAssessment[] }>({
+    queryKey: ["higher-as", "queue", "assessments"],
+    queryFn: () => appFetch("/higher-as/assessments/queue", { _auth: true }),
   });
 
   const review = useMutation({
@@ -74,6 +90,20 @@ export default function VerificationQueuePage() {
     meta: { invalidates: [["higher-as"]], errorFallback: "Could not record the outcome" },
     onSuccess: (_d, v) => {
       toast(v.outcome === "upheld" ? "Review hidden from public totals" : "Review kept", "success");
+      setNote("");
+    },
+  });
+
+  const expertReview = useMutation({
+    mutationFn: (id: string) =>
+      appFetch(`/higher-as/assessments/${id}/review`, {
+        method: "POST",
+        body: { score: Number(scores[id]), note: note.trim() },
+        _auth: true,
+      }),
+    meta: { invalidates: [["higher-as"]], errorFallback: "Could not record the expert evaluation" },
+    onSuccess: () => {
+      toast("Independent expert evaluation recorded", "success");
       setNote("");
     },
   });
@@ -107,6 +137,9 @@ export default function VerificationQueuePage() {
         </Chip>
         <Chip active={tab === "reviews"} onClick={() => setTab("reviews")}>
           Disputed reviews {(reviews.data?.items.length ?? 0) > 0 ? <span className="opacity-60">{reviews.data?.items.length}</span> : null}
+        </Chip>
+        <Chip active={tab === "assessments"} onClick={() => setTab("assessments")}>
+          Assessments {(assessments.data?.items.length ?? 0) > 0 ? <span className="opacity-60">{assessments.data?.items.length}</span> : null}
         </Chip>
       </div>
 
@@ -164,7 +197,7 @@ export default function VerificationQueuePage() {
             ))}
           </div>
         )
-      ) : reviews.isPending ? (
+      ) : tab === "reviews" ? reviews.isPending ? (
         <Skeleton className="h-48 w-full" />
       ) : reviews.error ? (
         <ErrorState error={reviews.error} onRetry={() => reviews.refetch()} />
@@ -196,6 +229,61 @@ export default function VerificationQueuePage() {
                 </Button>
                 <Button size="sm" variant="outline" onClick={() => moderate.mutate({ id: r.id, outcome: "dismissed" })} disabled={moderate.isPending}>
                   Dismiss - keep the review
+                </Button>
+              </div>
+            </Card>
+          ))}
+        </div>
+      ) : assessments.isPending ? (
+        <Skeleton className="h-48 w-full" />
+      ) : assessments.error ? (
+        <ErrorState error={assessments.error} onRetry={() => assessments.refetch()} />
+      ) : (assessments.data?.items.length ?? 0) === 0 ? (
+        <EmptyState title="No assessments awaiting review" description="Submitted assessments appear here for an independent professional evaluation." />
+      ) : (
+        <div className="space-y-3">
+          <Card className="p-3 text-xs leading-relaxed text-muted-foreground">
+            Review the submitted responses against trade practice and the question explanations. Your expert score is stored separately from the AI-generated assessment; the public competency rating is the mean of the two.
+          </Card>
+          <Card className="p-3">
+            <label className="text-xs font-semibold text-muted-foreground" htmlFor="assessment-note">Expert evaluation note (required; shown publicly)</label>
+            <Textarea id="assessment-note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Briefly explain the evidence behind your professional evaluation." className="mt-1" />
+          </Card>
+          {assessments.data!.items.map((item) => (
+            <Card key={item.id} className="p-4">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <p className="font-display text-sm font-bold">{item.pro_name} · {item.trade}</p>
+                  <p className="text-[11px] text-muted-foreground">AI answer-key score: {item.ai_score}/100 · submitted {item.submitted_at.slice(0, 10)}</p>
+                </div>
+                <Badge tone="amber">expert review needed</Badge>
+              </div>
+              <p className="mt-2 text-xs text-muted-foreground">{item.ai_feedback}</p>
+              <details className="mt-3">
+                <summary className="cursor-pointer text-xs font-semibold">Review questions and answers ({item.responses.length})</summary>
+                <ol className="mt-2 space-y-2">
+                  {item.responses.map((response, index) => (
+                    <li key={`${item.id}-${index}`} className="rounded-xl border border-border p-3 text-xs">
+                      <p className="font-semibold">{index + 1}. {response.prompt}</p>
+                      <p className="mt-1 text-muted-foreground">Selected: {response.selected == null ? "No answer" : response.choices[response.selected]}</p>
+                      <p className="text-muted-foreground">Answer key: {response.choices[response.correct]}</p>
+                      <p className="mt-1">{response.rationale}</p>
+                    </li>
+                  ))}
+                </ol>
+              </details>
+              <div className="mt-3 flex flex-wrap items-end gap-2">
+                <div>
+                  <label htmlFor={`expert-score-${item.id}`} className="block text-xs font-semibold text-muted-foreground">Expert score / 100</label>
+                  <Input id={`expert-score-${item.id}`} type="number" min={0} max={100} value={scores[item.id] ?? ""} onChange={(e) => setScores((value) => ({ ...value, [item.id]: e.target.value }))} className="mt-1 w-32" />
+                </div>
+                <Button
+                  size="sm"
+                  variant="azure"
+                  onClick={() => expertReview.mutate(item.id)}
+                  disabled={expertReview.isPending || scores[item.id] === undefined || scores[item.id] === "" || !note.trim()}
+                >
+                  Record expert evaluation
                 </Button>
               </div>
             </Card>

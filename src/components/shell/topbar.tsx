@@ -23,11 +23,13 @@ import {
   Compass,
   Download,
   FileText,
+  HardHat,
   LogOut,
   Plus,
   Search,
   Settings,
   User,
+  WifiOff,
 } from "lucide-react";
 import { ThemeToggle } from "./theme-toggle";
 import { qk } from "@/lib/queries";
@@ -40,6 +42,7 @@ import { PwaInstallDialog } from "./pwa-install-dialog";
 const PRIMARY = [
   { href: "/discover", label: "Discover", icon: Compass },
   { href: "/hirers", label: "Hirers", icon: Briefcase },
+  { href: "/higher-as", label: "Higher As", icon: HardHat },
   { href: "/studio", label: "Portfolio", icon: FileText },
   { href: "/events", label: "Events", icon: CalendarDays },
 ];
@@ -53,6 +56,18 @@ export function Topbar() {
   const [confirmOut, setConfirmOut] = React.useState(false);
   const [installOpen, setInstallOpen] = React.useState(false);
   const [text, setText] = React.useState("");
+  const [online, setOnline] = React.useState(true);
+
+  React.useEffect(() => {
+    const update = () => setOnline(navigator.onLine);
+    update();
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+    return () => {
+      window.removeEventListener("online", update);
+      window.removeEventListener("offline", update);
+    };
+  }, []);
 
   const profile = useQuery<{ identity?: { full_name?: string; name?: string; headline?: string; location?: string } }>({
     queryKey: qk.profile(),
@@ -152,6 +167,11 @@ export function Topbar() {
           </form>
 
           <div className="ml-auto flex items-center gap-1 md:ml-3">
+            {!online && (
+              <span role="status" aria-label="Offline, read-only" title="Offline · read-only" className="inline-flex h-8 items-center gap-1 rounded-full border border-border px-2 text-[10px] font-semibold text-muted-foreground">
+                <WifiOff className="h-3 w-3" /><span className="hidden sm:inline">Offline · read-only</span>
+              </span>
+            )}
             <Link
               href="/capture"
               className="press inline-flex h-9 items-center gap-1.5 rounded-[10px] bg-primary px-4 text-[12.5px] font-bold text-white shadow-[0_6px_16px_-10px_rgba(255,122,24,0.8)] transition hover:brightness-[0.97]"

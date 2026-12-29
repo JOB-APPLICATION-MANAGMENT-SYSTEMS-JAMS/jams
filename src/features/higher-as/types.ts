@@ -18,6 +18,28 @@ export type ProPost = {
   tags: string[];
   auto_summary: string | null;
   created_at: string;
+  images: { id: string; stage: "before" | "after" | "gallery"; content_type: string; url: string }[];
+};
+
+export type AssessmentQuestion = {
+  id: string;
+  category: string;
+  prompt: string;
+  choices: string[];
+};
+
+export type AssessmentAttempt = {
+  id: string;
+  status: "in_progress" | "submitted" | "expired";
+  started_at: string;
+  expires_at: string;
+  submitted_at: string | null;
+  questions: AssessmentQuestion[];
+  score: number | null;
+  feedback: string | null;
+  review: { score: number; note: string; reviewed_at: string } | null;
+  competency_score: number | null;
+  question_review?: { id: string; selected: number | null; correct: number; rationale: string }[];
 };
 
 export type CredentialStatus = "pending" | "verified" | "rejected" | "expired";
@@ -95,6 +117,16 @@ export type FeedResponse = {
 
 export type ProProfile = Omit<ProSummary, "credentials" | "latest_post" | "match"> & {
   website: string | null;
+  specializations: string[];
+  competency: {
+    score: number;
+    ai_score: number;
+    expert_score: number;
+    expert_note: string;
+    assessed_at: string;
+    reviewed_at: string;
+    methodology: string;
+  } | null;
   has_contact: boolean;
   credentials: Credential[];
   posts: ProPost[];
@@ -112,6 +144,7 @@ export type Workspace = {
   posts: ProPost[];
   reviews: ProReview[];
   engagements: Engagement[];
+  assessment: AssessmentAttempt | null;
 };
 
 export type ProContact = {

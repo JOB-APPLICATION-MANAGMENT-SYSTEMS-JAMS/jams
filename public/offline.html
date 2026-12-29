@@ -4,23 +4,122 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#ff9933" />
-    <title>You're offline | JAMS</title>
+    <title>Offline view | JAMS</title>
     <style>
       :root { color-scheme: light; font-family: Arial, sans-serif; background: #f5f6f8; color: #171717; }
-      body { display: grid; min-height: 100vh; margin: 0; place-items: center; }
-      main { max-width: 24rem; padding: 2rem; text-align: center; }
-      img { width: 4rem; height: 4rem; object-fit: contain; }
-      h1 { margin: 1.25rem 0 0.5rem; font-size: 1.5rem; }
-      p { color: #6b7280; line-height: 1.6; }
-      a { display: inline-block; margin-top: 0.75rem; border-radius: 0.75rem; background: #ff9933; padding: 0.7rem 1rem; color: #171717; font-weight: 700; text-decoration: none; }
+      * { box-sizing: border-box; }
+      body { min-height: 100vh; margin: 0; }
+      header { border-bottom: 1px solid #e3e5e8; background: #fff; padding: 1rem max(1.25rem, calc((100% - 68rem) / 2)); font-weight: 800; }
+      main { max-width: 68rem; margin: 2rem auto; padding: 0 1.25rem 3rem; }
+      .status { display: inline-flex; gap: .45rem; align-items: center; border: 1px solid #e3e5e8; border-radius: 99px; padding: .4rem .7rem; font-size: .75rem; }
+      .dot { width: .5rem; height: .5rem; border-radius: 50%; background: #ad4b00; }
+      .panel { max-width: 42rem; margin: 2rem auto; border: 1px solid #e3e5e8; border-radius: 1rem; background: #fff; padding: clamp(1.25rem, 4vw, 2rem); }
+      h1 { margin: 0 0 .5rem; font-size: clamp(1.5rem, 4vw, 2rem); }
+      h2 { margin: 1.4rem 0 .6rem; font-size: 1rem; }
+      p { color: #626b75; line-height: 1.6; }
+      .actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.2rem; }
+      a, button { display: inline-block; border: 0; border-radius: .75rem; background: #ff9933; padding: .7rem 1rem; color: #171717; font: inherit; font-size: .85rem; font-weight: 700; text-decoration: none; cursor: pointer; }
+      a.secondary, button.secondary { border: 1px solid #e3e5e8; background: #fff; }
+      .muted { font-size: .78rem; }
+      .projects { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .75rem; }
+      .project { overflow: hidden; border: 1px solid #e3e5e8; border-radius: .8rem; }
+      .photo { height: 8rem; background: #f1f1f1 center / cover no-repeat; }
+      .copy { padding: .8rem; }
+      .copy p { margin: .4rem 0 0; font-size: .85rem; }
+      [hidden] { display: none !important; }
     </style>
   </head>
   <body>
+    <header>JAMS <span style="font-weight:500;color:#626b75">· Higher As</span></header>
     <main>
-      <img src="/pwa-icon-192.png" alt="" />
-      <h1>You're offline</h1>
-      <p>Reconnect to the internet to continue using JAMS. Your account data will be available when you're back online.</p>
-      <a href="/">Try again</a>
+      <div class="status" role="status"><span class="dot" aria-hidden="true"></span> Offline · read-only</div>
+      <section id="offline-state" class="panel">
+        <h1>You’re offline</h1>
+        <p>JAMS is available in a limited offline view. Previously opened public professional portfolios may be available below; private account information and actions are not stored for offline use.</p>
+        <div class="actions">
+          <button type="button" onclick="location.reload()">Try this page again</button>
+          <a class="secondary" href="/">JAMS home</a>
+        </div>
+      </section>
+      <section id="portfolio" class="panel" hidden aria-live="polite"></section>
     </main>
+    <script>
+      (async function showCachedPublicPortfolio() {
+        const match = location.pathname.match(/^\/professionals\/([^/]+)\/?$/);
+        if (!match || !("caches" in window)) return;
+        const id = decodeURIComponent(match[1]);
+        const url = new URL(`/api/proxy/higher-as/public/${encodeURIComponent(id)}`, location.origin);
+        try {
+          const response = await caches.match(url.href);
+          if (!response) return;
+          const envelope = await response.json();
+          const profile = envelope && envelope.data;
+          if (!profile || !profile.display_name) return;
+
+          const panel = document.getElementById("portfolio");
+          panel.replaceChildren();
+          const heading = document.createElement("h1");
+          heading.textContent = profile.display_name;
+          panel.appendChild(heading);
+          const trade = document.createElement("p");
+          trade.textContent = [profile.trade_label, profile.city, profile.service_area].filter(Boolean).join(" · ");
+          panel.appendChild(trade);
+          const summary = document.createElement("p");
+          summary.textContent = profile.summary || "No introduction saved.";
+          panel.appendChild(summary);
+
+          if (profile.competency) {
+            const score = document.createElement("p");
+            score.textContent = `JAMS competency ${profile.competency.score}/100 · independently reviewed`;
+            panel.appendChild(score);
+          }
+
+          const projects = document.createElement("div");
+          projects.className = "projects";
+          for (const project of Array.isArray(profile.posts) ? profile.posts : []) {
+            const card = document.createElement("article");
+            card.className = "project";
+            const localImage = (project.images || []).find((image) =>
+              typeof image.url === "string" && image.url.startsWith("/api/proxy/higher-as/public/images/")
+            );
+            if (localImage) {
+              const photo = document.createElement("div");
+              photo.className = "photo";
+              photo.setAttribute("role", "img");
+              photo.setAttribute("aria-label", `Work sample: ${project.title || "Project"}`);
+              photo.style.backgroundImage = `url("${new URL(localImage.url, location.origin).href}")`;
+              card.appendChild(photo);
+            }
+            const copy = document.createElement("div");
+            copy.className = "copy";
+            const title = document.createElement("strong");
+            title.textContent = project.title || "Project";
+            copy.appendChild(title);
+            if (project.body) {
+              const description = document.createElement("p");
+              description.textContent = project.body;
+              copy.appendChild(description);
+            }
+            card.appendChild(copy);
+            projects.appendChild(card);
+          }
+          if (projects.childElementCount) {
+            const title = document.createElement("h2");
+            title.textContent = "Saved work samples";
+            panel.appendChild(title);
+            panel.appendChild(projects);
+          }
+
+          const note = document.createElement("p");
+          note.className = "muted";
+          note.textContent = "Cached public portfolio · read-only · reconnect to view current information or contact this professional.";
+          panel.appendChild(note);
+          panel.hidden = false;
+          document.getElementById("offline-state").hidden = true;
+        } catch (error) {
+          console.error("Could not read the cached public portfolio.", error);
+        }
+      })();
+    </script>
   </body>
 </html>

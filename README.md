@@ -29,6 +29,14 @@ To learn more about Next.js, take a look at the following resources:
 
 You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
 
+## JAMS offline access
+
+The production service worker keeps an offline HTML shell and a bounded cache of
+public Higher As portfolio and image responses. A portfolio at
+`/professionals/:id` can be viewed offline after it has loaded online. This view
+is stale and read-only; authenticated pages, contact details, credentials, and
+assessment activity are not cached. Reconnect to use account features.
+
 ## Deploy on Vercel
 
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
