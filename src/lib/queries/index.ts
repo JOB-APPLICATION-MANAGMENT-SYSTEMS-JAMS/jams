@@ -8,6 +8,12 @@
 import { QueryClient, MutationCache } from "@tanstack/react-query";
 import { handleMutationError } from "@/lib/api/error-utils";
 
+/** Once more after a stumble. A plain "no" (not found, not allowed) will not change by asking again. */
+function worthAnotherTry(failures: number, error: unknown): boolean {
+  const status = (error as { status?: number } | null)?.status ?? 0;
+  return failures < 1 && !(status >= 400 && status < 500);
+}
+
 let client: QueryClient | null = null;
 
 /** Meta every mutation may declare (§11.1 / §9.2). Typed so the cache never needs `any`. */
@@ -27,7 +33,7 @@ export function getQueryClient(): QueryClient {
       // "always": the service worker answers from its saved copy, so a query must run even
       // when the browser reports no network. Paused queries would show a skeleton forever,
       // and a paused mutation a "Saving…" that never ends.
-      queries: { staleTime: 60_000, gcTime: 30 * 60_000, retry: 1, refetchOnWindowFocus: false, refetchOnReconnect: true, networkMode: "always", throwOnError: false },
+      queries: { staleTime: 60_000, gcTime: 30 * 60_000, retry: worthAnotherTry, refetchOnWindowFocus: false, refetchOnReconnect: true, networkMode: "always", throwOnError: false },
       mutations: { retry: 0, networkMode: "always" },
     },
     mutationCache: new MutationCache({
