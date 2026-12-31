@@ -118,6 +118,9 @@ export function throwApiError(status: number, data: unknown, fallback = "API req
   throw new APIRequestError(message, status, data, shape);
 }
 
+/** The request never got an answer: fetch() rejected, or it ran out of time. */
+export const isNoAnswer = (err: unknown): boolean => err instanceof TypeError || (err instanceof DOMException && /Timeout|Abort/.test(err.name)) || (err instanceof APIRequestError && err.code === "SOURCE_DOWN" && err.status === 502);
+
 /** One toast policy for mutations (§9.2). Used centrally by the MutationCache. */
 export function handleMutationError(err: unknown, fallback = "Something went wrong"): string {
   if (err instanceof APIRequestError) {
@@ -127,8 +130,8 @@ export function handleMutationError(err: unknown, fallback = "Something went wro
     // ("…paste the app password from myaccount.google.com/…"); message is the short headline
     return err.detail || err.message || fallback;
   }
-  // fetch() failures surface as TypeError - say what to do, never "Something went wrong"
-  if (err instanceof TypeError) return "Network error - check your connection and try again";
+  // no answer came back: the change did not happen, so say exactly that
+  if (isNoAnswer(err)) return "That wasn’t saved. Try again in a moment.";
   if (err instanceof Error) return err.message || fallback;
   return fallback;
 }

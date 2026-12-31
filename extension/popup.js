@@ -1,4 +1,4 @@
-/** JAMS Autofill popup - sign in once, then fill / save from any job page. */
+/** JAMS Autofill popup: sign in once, then fill or save from any job page. */
 
 const $ = (id) => document.getElementById(id);
 
@@ -34,10 +34,10 @@ function friendly(e) {
     return "Can't reach the JAMS backend. Check your connection and try again.";
   }
   if (/token expired|not authenticated|request failed \(401\)|refresh token/i.test(m)) {
-    return "Session expired - sign in again.";
+    return "Your session ended. Sign in again.";
   }
   if (/unknown message/i.test(m)) {
-    return "Extension was updated - click ⟲ (reload) on JAMS Autofill in chrome://extensions, then try again.";
+    return "JAMS Autofill was updated. Reload it in chrome://extensions, then try again.";
   }
   if (/invalid email or password/i.test(m)) {
     return "That email and password don't match an account.";
@@ -68,7 +68,7 @@ let apiBase = "";
 function webBase() {
   return apiBase.includes("localhost") ? "http://localhost:3000" : "https://frontend-v0-lilac.vercel.app";
 }
-/** Where "✎ Edit" opens: the autofill control centre (answers, Q&A, aliases). */
+/** Where "Edit" opens: saved answers, files and details. */
 function profileUrl() {
   return `${webBase()}/autofill`;
 }
@@ -105,82 +105,23 @@ async function loadProfile() {
     const p = await send({ type: "jams:profile" });
     const name = p.name || "";
     $("pname").textContent = name || p.email || "Your profile";
-    $("pmeta").textContent =
-      name && p.email && name !== p.email ? `${p.email} · ${p.saved} detail${p.saved === 1 ? "" : "s"} saved` : `${p.saved} detail${p.saved === 1 ? "" : "s"} saved`;
+    $("pmeta").textContent = `${p.saved} detail${p.saved === 1 ? "" : "s"} saved`;
+    $("presume").textContent = p.resume ? `CV: ${p.resume}` : "No CV uploaded yet. Press Edit to add one.";
     $("avatar").textContent = (name || p.email || "?").trim().charAt(0).toUpperCase() || "?";
   } catch (e) {
     // degrade gracefully: keep WHO on the card, then recover or explain
     const who = $("who").textContent || localStorage.getItem("lastEmail") || "";
     $("avatar").textContent = "?";
     $("pname").textContent = who || "Your profile";
-    $("pmeta").textContent = "details not loaded";
+    $("pmeta").textContent = "Details not loaded";
     if (isSessionError(e)) return recoverSession();
     say(friendly(e), "err");
   }
 }
 
-/* ---- per-field breakdown: grouped into filled vs skipped ---- */
-function clearBreakdown() {
-  $("breakdown").hidden = true;
-  $("fills").innerHTML = "";
-  $("skips").innerHTML = "";
-}
-
-function addRow(ul, row) {
-  const li = document.createElement("li");
-  if (row.skip) li.className = "skip";
-  li.innerHTML = `<span class="dot ${row.cls}"></span><span class="rlabel"></span><span class="rsub"></span>`;
-  li.querySelector(".rlabel").textContent = row.label;
-  li.querySelector(".rsub").textContent = row.sub;
-  ul.appendChild(li);
-}
-
-function addMore(ul, n) {
-  const p = document.createElement("p");
-  p.className = "rmore";
-  p.textContent = `+${n} more`;
-  ul.appendChild(p);
-}
-
-function renderBreakdown(r) {
-  const details = r.details ?? [];
-  const skipped = r.skippedFields ?? [];
-  const excluded = r.excluded ?? [];
-  if (!details.length && !skipped.length && !excluded.length) {
-    clearBreakdown();
-    return;
-  }
-  const fillUl = $("fills");
-  fillUl.innerHTML = "";
-  const skipUl = $("skips");
-  skipUl.innerHTML = "";
-
-  details.slice(0, 12).forEach((d) =>
-    addRow(fillUl, {
-      cls: d.confidence >= 0.85 ? "green" : "amber",
-      label: d.label,
-      sub: `${d.value || "-"} · ${Math.round(d.confidence * 100)}% · ${d.method}`,
-    })
-  );
-  if (details.length > 12) addMore(fillUl, details.length - 12);
-
-  skipped.slice(0, 8).forEach((s) => addRow(skipUl, { cls: "none", skip: true, label: s.field, sub: s.reason || "skipped" }));
-  if (skipped.length > 8) addMore(skipUl, skipped.length - 8);
-
-  $("group-filled").hidden = !details.length;
-  $("filled-title").textContent = `Filled ${details.length}`;
-  $("group-skipped").hidden = !skipped.length;
-  $("skipped-title").textContent = `Skipped ${skipped.length}`;
-  const notes = [];
-  if (excluded.length) notes.push(`${excluded.length} voluntary (EEOC) question${excluded.length === 1 ? "" : "s"} left to you.`);
-  notes.push("Review everything and press Submit yourself.");
-  $("bnote").textContent = notes.join(" ");
-  $("breakdown").hidden = false;
-}
-
 /* ---- session recovery: a dead token returns to sign-in, not a dead card ---- */
 function isSessionError(e) {
-  return /session expired|request failed \(401\)|refresh token|not authenticated|token expired/i.test(e?.message || "");
+  return /session (expired|ended)|request failed \(401\)|refresh token|not authenticated|token expired/i.test(e?.message || "");
 }
 
 async function recoverSession() {
@@ -190,10 +131,9 @@ async function recoverSession() {
   } catch {
     /* already out */
   }
-  clearBreakdown();
-  await refresh(); // sign-in pane, backend + email prefilled
+  await refresh(); // sign-in pane, server and email prefilled
   if (remembered && !$("email").value) $("email").value = remembered;
-  say("Session expired - sign in again.", "err");
+  say("Your session ended. Sign in again.", "err");
 }
 
 async function refresh() {
@@ -202,11 +142,10 @@ async function refresh() {
   $("signin").hidden = s.signedIn;
   $("app").hidden = !s.signedIn;
   $("who").textContent = s.signedIn ? s.email : "";
-  $("where").textContent = s.apiBase.includes("localhost") ? "local backend" : "production";
+  $("where").textContent = s.apiBase.includes("localhost") ? "This computer" : "";
   if (!s.signedIn) {
     $("api").value = s.apiBase;
-    clearBreakdown();
-    // prefill who was signed in before, so an expired session is one field to type
+      // prefill who was signed in before, so an expired session is one field to type
     if (!$("email").value) $("email").value = s.email || localStorage.getItem("lastEmail") || "";
     if (!localStorage.getItem("seen")) {
       say("Sign in with your JAMS account to fill forms.");
@@ -224,8 +163,7 @@ $("signin").addEventListener("submit", async (e) => {
   busy(true);
   say("Signing in…", "busy");
   try {
-    await send({ type: "jams:setApiBase", apiBase: $("api").value });
-    await send({ type: "jams:login", email, password });
+    await send({ type: "jams:login", email, password, apiBase: $("api").value });
     localStorage.setItem("seen", "1");
     localStorage.setItem("lastEmail", email);
     $("password").value = "";
@@ -245,29 +183,13 @@ $("edit").addEventListener("click", () => {
 
 $("fill").addEventListener("click", async () => {
   busy(true, "Filling…");
-  say("Matching fields against your profile…", "busy");
-  clearBreakdown();
+  say("Reading the form and choosing answers…", "busy");
   try {
     const tab = await activeTab();
     const r = await send({ type: "jams:fill", tabId: tab.id });
-    renderBreakdown(r);
-    if (r.reason) {
-      say(r.reason, "err");
-      return;
-    }
-    if (!r.filled) {
-      say(
-        r.skipped
-          ? "Nothing filled - the profile has no matching details yet. Press ✎ Edit to add them."
-          : "No form fields found on this page.",
-        "err"
-      );
-      return;
-    }
-    const lines = [`Filled ${r.filled} field(s).`];
-    if (r.flagged) lines.push(`${r.flagged} amber - lower confidence, review those.`);
-    if (r.skipped) lines.push(`${r.skipped} skipped.`);
-    say(lines.join("\n"), "ok");
+    if (!r.total) return say("There is no empty form on this page. Open the application form first.", "err");
+    say(`Filled ${r.filled} of ${r.total} fields. The panel on the page shows what to check.`, "ok");
+    setTimeout(() => window.close(), 1200); // the panel has the details, get out of its way
   } catch (e) {
     if (isSessionError(e)) await recoverSession();
     else say(friendly(e), "err");
@@ -283,12 +205,7 @@ $("capture").addEventListener("click", async () => {
     const tab = await activeTab();
     const action = $("draft").checked ? "create_draft" : "log_only";
     const r = await send({ type: "jams:capture", tabId: tab.id, action });
-    const what = r?.application_id
-      ? `Draft application created (${r?.posting_id ?? "posting"}).`
-      : r?.posting_id
-        ? `Posting saved (${r.posting_id}).`
-        : "Saved to JAMS.";
-    say(`${what}${typeof r?.score === "number" ? ` Match score ${r.score}.` : ""}`, "ok");
+    say(`${r?.application_id ? "Saved, and added to your tracker." : "Saved to JAMS."}${typeof r?.score === "number" ? ` Match score ${r.score}.` : ""}`, "ok");
   } catch (e) {
     if (isSessionError(e)) await recoverSession();
     else say(friendly(e), "err");
@@ -300,7 +217,6 @@ $("capture").addEventListener("click", async () => {
 $("logout").addEventListener("click", async () => {
   await send({ type: "jams:logout" });
   say("");
-  clearBreakdown();
   await refresh();
 });
 

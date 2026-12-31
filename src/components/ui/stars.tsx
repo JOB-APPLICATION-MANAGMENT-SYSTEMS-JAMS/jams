@@ -5,7 +5,6 @@
  * Studio (read the reviews). One component so a 4-star average looks identical in
  * both places, and so the interactive version stays a real radiogroup.
  */
-import * as React from "react";
 import { Star } from "lucide-react";
 
 export function Stars({

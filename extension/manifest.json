@@ -1,28 +1,34 @@
 {
   "manifest_version": 3,
   "name": "JAMS Autofill",
-  "version": "0.3.0",
-  "description": "Fill job application forms from your JAMS profile and save postings to JAMS. Never submits for you.",
+  "version": "0.4.0",
+  "description": "Fills whole job applications from your JAMS profile: text, dropdowns, choices and files. You review it and press apply.",
   "permissions": ["storage", "activeTab", "scripting"],
   "host_permissions": [
     "https://backend-v0-3aeu-omega.vercel.app/*",
-    "http://localhost:8000/*"
+    "http://localhost:8000/*",
+    "https://*.greenhouse.io/*",
+    "https://*.lever.co/*",
+    "https://*.ashbyhq.com/*",
+    "https://*.workable.com/*",
+    "https://*.smartrecruiters.com/*",
+    "https://*.myworkdayjobs.com/*",
+    "https://*.icims.com/*",
+    "https://*.bamboohr.com/*",
+    "https://*.jobvite.com/*",
+    "https://*.recruitee.com/*",
+    "https://*.teamtailor.com/*",
+    "https://*.breezy.hr/*",
+    "https://*.zohorecruit.com/*"
   ],
-  "background": {
-    "service_worker": "background.js"
+  "background": { "service_worker": "background.js" },
+  "commands": {
+    "fill-page": { "suggested_key": { "default": "Alt+Shift+J" }, "description": "Fill the application on this page" }
   },
-  "icons": {
-    "16": "icons/icon16.png",
-    "32": "icons/icon32.png",
-    "48": "icons/icon48.png",
-    "128": "icons/icon128.png"
-  },
+  "icons": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
   "action": {
     "default_popup": "popup.html",
     "default_title": "JAMS Autofill",
-    "default_icon": {
-      "16": "icons/icon16.png",
-      "32": "icons/icon32.png"
-    }
+    "default_icon": { "16": "icons/icon16.png", "32": "icons/icon32.png" }
   }
 }

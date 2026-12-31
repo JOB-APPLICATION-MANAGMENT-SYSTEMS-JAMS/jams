@@ -1,6 +1,6 @@
 "use client";
 
-/** Signup: create the account, verify it invisibly with the token the API returns, straight into the app. */
+/** Signup: create the account, then straight into the app, or to the inbox where addresses are confirmed. */
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -22,9 +22,10 @@ export default function SignupPage() {
         body: { first_name: form.firstName.trim(), last_name: form.lastName.trim(), email: form.email, password: form.password, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone },
         _auth: false,
       });
-      // keep the session the API just handed us
+      // where new addresses are confirmed by email there is no session until that is done
+      if (!data.access_token) return false;
       await setSession({ access_token: data.access_token, refresh_token: data.refresh_token });
-      // no inbox step: the API returns the verification token, so verify right away and move on
+      // only a local API hands the token back, which saves a developer the inbox step
       if (data.verification_token) {
         try {
           await appFetch("/auth/verify-email", { method: "POST", body: { token: data.verification_token }, _auth: false });
@@ -32,11 +33,12 @@ export default function SignupPage() {
           /* already verified, or a legacy account; login will tell us if anything is off */
         }
       }
-      return data;
+      return true;
     },
-    onSuccess: () => {
+    onSuccess: (signedIn) => {
+      if (!signedIn) return router.replace("/auth/login?check=email");
       toast("Account created. Welcome to JAMS!", "success");
-      router.replace("/dashboard");
+      router.replace("/discover");
     },
     // field-level messages are toasted below; the central cache would only repeat them
     meta: { silentError: true },
@@ -45,7 +47,7 @@ export default function SignupPage() {
         const fieldMsg = Object.values(err.fieldErrors ?? {})[0];
         return toast(fieldMsg ?? err.message, "error");
       }
-      toast("Network error", "error");
+      toast("JAMS could not be reached. Try again in a moment.", "error");
     },
   });
 

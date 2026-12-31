@@ -9,14 +9,14 @@ import { appFetch } from "@/lib/api";
 import { qk } from "@/lib/queries";
 import type { SearchResponse } from "@/types";
 import { JobCard } from "@/features/jobs/job-card";
+import { useBoardRefresh } from "@/features/jobs/use-board-refresh";
 import { PitchTargets } from "@/features/jobs/pitch-targets";
 import { Card, Button, Input, Skeleton, Kbd } from "@/components/ui/base";
 import { EmptyState, ErrorState, InlineBanner } from "@/components/ui/feedback";
 import { InfoButton } from "@/components/ui/modal";
 import { Chip } from "@/components/ui/display";
 import { SegmentedControl } from "@/components/ui/menu";
-import { cn } from "@/lib/utils";
-import { toast } from "@/hooks/use-toast";
+import { boardName, cn } from "@/lib/utils";
 
 function useDebouncedCallback<T extends (...args: never[]) => void>(fn: T, delay: number) {
   const t = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -66,7 +66,7 @@ function useSourceChips(
         name,
         meta,
         // results in the current search beat "how many this source ever indexed"
-        label: count !== undefined ? ` · ${count}` : meta?.last_run_at ? ` · ${meta.items_found ?? 0}` : " · idle",
+        label: count !== undefined ? ` · ${count}` : meta?.last_run_at ? ` · ${meta.items_found ?? 0}` : "",
       };
     });
   }, [configured, facets]);
@@ -144,24 +144,10 @@ function DiscoverPageInner() {
   // Refresh drives its own spinner: `search.isFetching` is also true on every keystroke
   // (placeholderData keeps the old page while the new one loads), which made the icon spin
   // while typing and then go quiet during the real re-index.
-  const [refreshing, setRefreshing] = React.useState(false);
-  const refreshTimer = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  React.useEffect(() => () => clearTimeout(refreshTimer.current), []);
-  const runRefresh = async () => {
-    try {
-      await appFetch("/jobs/refresh", { method: "POST", body: {}, _auth: true });
-      setRefreshing(true);
-      toast("Aggregating free sources…", "info");
-      clearTimeout(refreshTimer.current);
-      refreshTimer.current = setTimeout(() => {
-        setRefreshing(false);
-        void search.refetch();
-        void sources.refetch(); // chip counters (last run · items found) are stale after a crawl
-      }, 6000);
-    } catch {
-      toast("Refresh failed", "error");
-    }
-  };
+  const { refreshing, refresh: runRefresh } = useBoardRefresh(() => {
+    void search.refetch();
+    void sources.refetch(); // chip counters (last run · items found) are stale after a crawl
+  });
 
   return (
     <div className="mx-auto w-full max-w-[1120px] space-y-5">
@@ -244,7 +230,7 @@ function DiscoverPageInner() {
           >
             <SlidersHorizontal className="h-4 w-4" />
           </Button>
-          <Button variant="azure" className="shrink-0 px-3 sm:px-4" onClick={runRefresh} aria-label="Refresh sources">
+          <Button variant="azure" className="shrink-0 px-3 sm:px-4" onClick={runRefresh} disabled={refreshing} aria-label="Search the job boards again">
             <RefreshCw className={cn("h-4 w-4", refreshing && "animate-spin")} />
             <span className="hidden sm:inline">Refresh</span>
           </Button>
@@ -313,17 +299,17 @@ function DiscoverPageInner() {
               active={queryParams.source === name}
               onClick={() => patch({ source: queryParams.source === name ? undefined : name })}
               className={cn(!queryParams.source && meta?.last_error && "border-ink/40 text-foreground")}
-              title={meta?.last_error ?? `last run ${meta?.last_run_at ?? "never"} · ${meta?.items_found ?? 0} items`}
+              title={meta?.last_error ? "This board did not answer last time" : undefined}
             >
-              {name}
+              {boardName(name)}
               {label}
             </Chip>
           ))}
           <span className="w-full text-[11px] text-muted-foreground sm:ml-auto sm:w-auto">
-            {search.data ? `${search.data.pagination.total_count} results in ${search.data.took_ms}ms` : "searching…"}{" "}
+            {search.data ? `${search.data.pagination.total_count} result${search.data.pagination.total_count === 1 ? "" : "s"}` : "Searching…"}{" "}
             {activeFilters.length > 0 && `· ${activeFilters.length} filters`}
             {activeFilters.length > 0 && (
-              <button className="ml-2 font-semibold text-accent"                onClick={() => router.replace("/discover/roles")}>
+              <button className="ml-2 font-semibold text-accent" onClick={() => router.replace("/discover/roles")}>
                 reset
               </button>
             )}
@@ -363,7 +349,7 @@ function DiscoverPageInner() {
 
       {failed.length > 0 && (
         <InlineBanner tone="warn" title="Partial results">
-          {failed.map((s) => s.source).join(", ")} didn’t respond, the rest of your results are complete.{" "}
+          {failed.map((s) => boardName(s.source)).join(", ")} didn’t respond, the rest of your results are complete.{" "}
           <Kbd className="ml-1">live sources retry on refresh</Kbd>
         </InlineBanner>
       )}
@@ -389,12 +375,12 @@ function DiscoverPageInner() {
           title="No roles matched"
           description={
             queryParams.q
-              ? `Nothing for “${queryParams.q}” under these filters. Try dropping a filter, or pitch the company anyway from /capture.`
-              : "Hit Refresh to aggregate the free sources (Arbeitnow · Remotive · RemoteOK · HN · Greenhouse · Lever · Ashby), or paste a posting URL in Quick capture."
+              ? `Nothing for “${queryParams.q}” with these filters. Remove a filter or try another word.`
+              : "Press Refresh to search the job boards, or add a posting you found yourself."
           }
           action={
             <Button variant="azure" onClick={() => router.push("/capture")}>
-              Capture a posting instead
+              Add a posting
             </Button>
           }
         />

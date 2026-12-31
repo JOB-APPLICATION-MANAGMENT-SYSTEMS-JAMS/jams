@@ -5,6 +5,7 @@
  */
 import { APIRequestError, throwApiError, type ErrorShape } from "./error-utils";
 import { API_BASE } from "./base";
+import { forgetSaved } from "@/lib/saved";
 
 const isServer = typeof window === "undefined";
 export const SERVER_BASE = API_BASE;
@@ -73,7 +74,7 @@ export async function appFetch<T = unknown>(endpoint: string, options: AppFetchO
       // deliberate hard navigation: appFetch runs outside React (there is no router here)
       // and a full reload guarantees no stale authorised UI survives a dead session
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-      window.location.assign("/auth/login");
+      void forgetSaved().then(() => window.location.assign("/auth/login"));
     }
     throwApiError(res.status, data, `${options.method ?? "GET"} ${endpoint} failed`);
   }

@@ -12,7 +12,7 @@
  *   toggle.tsx    Switch, Checkbox
  *   display.tsx   Card, Badge, Chip, IconChip, Stat, Kbd, Skeleton, ProgressBar, Pager, Divider
  *   layout.tsx    PageShell, PageHeader, Section, Toolbar, ToolbarSpacer
- *   text.tsx      Eyebrow, Muted, Num
+ *   text.tsx      Muted, Num
  *   feedback.tsx  EmptyState, ErrorState, InlineBanner, ConfirmDialog, ToastHost
  *   modal.tsx     Modal, Portal, InfoButton
  *
@@ -23,5 +23,5 @@
 export { Button, buttonClass, type ButtonSize, type ButtonVariant } from "./button";
 export { Input, Label, PasswordInput, Select, Textarea } from "./input";
 export { Combobox, SegmentedControl } from "./menu";
-export { Checkbox, Switch } from "./toggle";
-export { Badge, Card, Chip, Divider, IconChip, Kbd, Pager, ProgressBar, Skeleton, Stat } from "./display";
+export { Switch } from "./toggle";
+export { Badge, Card, Chip, IconChip, Kbd, Pager, ProgressBar, Skeleton } from "./display";

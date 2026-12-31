@@ -73,8 +73,10 @@ export default function SettingsPage() {
     setSigningOut(true);
     try {
       await clearSession();
-    } finally {
       router.replace("/auth/login");
+    } catch (error) {
+      setSigningOut(false);
+      toast(error instanceof Error ? error.message : "You are still signed in. Try again in a moment.", "error");
     }
   };
 
@@ -103,16 +105,8 @@ export default function SettingsPage() {
       {/* account */}
       <Card className="h-full p-4 sm:p-5">
         <h2 className="eyebrow mb-3">Account</h2>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div>
-            <Label>Email</Label>
-            <Input value={me.data!.user.email} readOnly />
-          </div>
-          <div>
-            <Label>Mode</Label>
-            <Input value={me.data!.settings.mode} readOnly />
-          </div>
-        </div>
+        <Label htmlFor="account-email">Email</Label>
+        <Input id="account-email" value={me.data!.user.email} readOnly />
         <div className="mt-3 flex flex-wrap gap-4 text-xs text-muted-foreground">
           <span>
             <span className="tnum font-semibold text-foreground">{me.data!.counts.applications}</span> applications

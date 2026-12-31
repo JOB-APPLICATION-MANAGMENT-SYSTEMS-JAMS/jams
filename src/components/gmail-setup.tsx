@@ -6,7 +6,6 @@
  * wording can never drift apart again (the link used to point at my.google.com,
  * which does not exist).
  */
-import * as React from "react";
 import { KeyRound } from "lucide-react";
 
 export const GMAIL_APP_PASSWORD_URL = "https://myaccount.google.com/apppasswords";

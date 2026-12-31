@@ -30,6 +30,7 @@ import {
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { appFetch } from "@/lib/api";
+import { useStoredList } from "@/hooks/use-stored-list";
 import { qk } from "@/lib/queries";
 import type { EventKind, EventListing, EventsResponse } from "@/types";
 import { cn } from "@/lib/utils";
@@ -150,11 +151,8 @@ export default function EventsPage() {
   const [chip, setChip] = React.useState<ChipKey>("all");
   const [cityChoice, setCityChoice] = React.useState<string | null>(null);
   const [tab, setTab] = React.useState<Tab>("upcoming");
-  const [saved, setSaved] = React.useState<string[]>([]);
-  // `null` follows the demo default (the first two listings); once the person
-  // registers or unregisters, the explicit list takes over. Derived, never seeded
-  // from an effect - a synchronous setState there triggers a cascading render.
-  const [registeredChoice, setRegisteredChoice] = React.useState<string[] | null>(null);
+  const [saved, setSaved] = useStoredList("jams.events.saved");
+  const [registered, setRegistered] = useStoredList("jams.events.going");
   const [openId, setOpenId] = React.useState<string | null>(null);
 
   React.useEffect(() => {
@@ -176,10 +174,6 @@ export default function EventsPage() {
   });
 
   const items = React.useMemo(() => events.data?.items ?? [], [events.data]);
-  const registered = React.useMemo(
-    () => registeredChoice ?? items.slice(0, 2).map((event) => event.id),
-    [registeredChoice, items]
-  );
   const near = events.data?.viewer.city?.trim() || "Port Harcourt";
   const cities = React.useMemo(() => {
     const counts = Object.entries(events.data?.facets.city ?? {}).sort((a, b) => b[1] - a[1]).map(([city]) => city);
@@ -201,11 +195,11 @@ export default function EventsPage() {
 
   const registeredEvents = items.filter((event) => registered.includes(event.id));
 
-  const toggleSaved = (id: string) => setSaved((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]));
+  const toggleSaved = (id: string) => setSaved(saved.includes(id) ? saved.filter((item) => item !== id) : [...saved, id]);
 
   const register = (event: EventListing) => {
-    if (!registered.includes(event.id)) setRegisteredChoice([...registered, event.id]);
-    toast(`Registered for “${event.title}”`, "success");
+    if (!registered.includes(event.id)) setRegistered([...registered, event.id]);
+    toast(event.url ? `“${event.title}” is on your list. Book your place on the organiser’s page.` : `“${event.title}” is on your list.`, "success");
   };
 
   const isRegistered = (id: string) => registered.includes(id);

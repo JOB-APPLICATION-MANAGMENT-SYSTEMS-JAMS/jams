@@ -8,7 +8,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { API_BASE } from "@/lib/api/base";
 import { COOKIE_NAMES } from "@/lib/cookies";
-const MAX_REDIRECTS = 10;
+import { contentSecurityPolicy } from "@/lib/csp";
+const MAX_REDIRECTS = 5;
 
 export const runtime = "nodejs";
 
@@ -20,9 +21,12 @@ const isSecure = (request: NextRequest) => request.nextUrl.protocol === "https:"
  * On TOKEN_EXPIRED the proxy trades the refresh cookie for a new pair, sets the
  * cookies and retries once, app JS still never touches a token.
  */
-async function refreshSession(request: NextRequest): Promise<{ access: string; refresh?: string } | null> {
+type Tokens = { access: string; refresh?: string };
+
+/** `refused` is a verdict; `unreachable` is not, and must never sign anybody out. */
+async function refreshSession(request: NextRequest): Promise<Tokens | "refused" | "unreachable"> {
   const refreshToken = request.cookies.get(COOKIE_NAMES.REFRESH_TOKEN)?.value;
-  if (!refreshToken) return null;
+  if (!refreshToken) return "refused";
   try {
     const r = await fetch(`${API_BASE}/api/v1/auth/refresh`, {
       method: "POST",
@@ -30,22 +34,28 @@ async function refreshSession(request: NextRequest): Promise<{ access: string; r
       body: JSON.stringify({ refresh_token: refreshToken }),
       signal: AbortSignal.timeout(10_000),
     });
-    if (!r.ok) return null;
+    if (!r.ok) return [400, 401, 403, 422].includes(r.status) ? "refused" : "unreachable";
     const json = await r.json();
     const access = json?.data?.access_token;
-    if (!access) return null;
+    if (!access) return "unreachable";
     return { access, refresh: json?.data?.refresh_token };
   } catch {
-    return null;
+    return "unreachable";
   }
 }
 
-function sessionCookies(res: NextResponse, tokens: { access: string; refresh?: string }, secure: boolean) {
+const slow = (requestId: string) =>
+  NextResponse.json(
+    { status: "failure", status_code: 502, message: "JAMS is taking longer than usual. Try again in a moment.", error: { code: "SOURCE_DOWN", detail: null } },
+    { status: 502, headers: { "X-Request-Id": requestId } }
+  );
+
+function sessionCookies(res: NextResponse, tokens: Tokens, secure: boolean) {
   res.cookies.set(COOKIE_NAMES.ACCESS_TOKEN, tokens.access, { httpOnly: true, sameSite: "lax", secure, path: "/", maxAge: 60 * 60 * 12 });
   if (tokens.refresh) res.cookies.set(COOKIE_NAMES.REFRESH_TOKEN, tokens.refresh, { httpOnly: true, sameSite: "lax", secure, path: "/", maxAge: 60 * 60 * 24 * 30 });
 }
 
-async function forward(request: NextRequest, pathParts: string[], attempt = 0, refreshed: false | { access: string; refresh?: string } = false): Promise<NextResponse> {
+async function forward(request: NextRequest, pathParts: string[], attempt = 0, refreshed: false | Tokens = false): Promise<NextResponse> {
   const path = pathParts.map(encodeURIComponent).join("/");
   const url = new URL(`${API_BASE}/api/v1/${path}`);
   url.search = request.nextUrl.searchParams.toString();
@@ -72,10 +82,7 @@ async function forward(request: NextRequest, pathParts: string[], attempt = 0, r
     response = await fetch(url, { method, headers, body, redirect: "manual", signal: AbortSignal.timeout(30_000) });
   } catch (e) {
     console.error(`[proxy] ${method} /api/v1/${path} → upstream error: ${e instanceof Error ? e.message : String(e)}`);
-    return NextResponse.json(
-      { status: "failure", status_code: 502, message: "API unreachable", error: { code: "SOURCE_DOWN", detail: `Is the backend running on ${API_BASE}?` } },
-      { status: 502, headers: { "X-Request-Id": requestId } }
-    );
+    return slow(requestId);
   }
 
   // expired access token → refresh once and retry (body is already buffered, so replay is safe)
@@ -89,7 +96,8 @@ async function forward(request: NextRequest, pathParts: string[], attempt = 0, r
     }
     if (code === "TOKEN_EXPIRED" || code === "UNAUTHENTICATED") {
       const fresh = await refreshSession(request);
-      if (!fresh) {
+      if (fresh === "unreachable") return slow(requestId);
+      if (fresh === "refused") {
         // session is truly dead, bounce the cookies so the route guard sends them to login
         const dead = new NextResponse(buf, { status: 401, headers: { "content-type": "application/json", "X-Request-Id": requestId } });
         dead.cookies.delete(COOKIE_NAMES.ACCESS_TOKEN);
@@ -101,10 +109,7 @@ async function forward(request: NextRequest, pathParts: string[], attempt = 0, r
         response = await fetch(url, { method, headers, body, redirect: "manual", signal: AbortSignal.timeout(30_000) });
         refreshed = fresh;
       } catch {
-        return NextResponse.json(
-          { status: "failure", status_code: 502, message: "API unreachable", error: { code: "SOURCE_DOWN", detail: `Is the backend running on ${API_BASE}?` } },
-          { status: 502, headers: { "X-Request-Id": requestId } }
-        );
+        return slow(requestId);
       }
     }
   }
@@ -114,17 +119,20 @@ async function forward(request: NextRequest, pathParts: string[], attempt = 0, r
     const loc = response.headers.get("location");
     if (loc) {
       const nextUrl = new URL(loc, url);
+      // following a link off the API from here would fetch whatever it points at, with the person's token
+      if (nextUrl.origin !== url.origin || !nextUrl.pathname.startsWith("/api/v1/")) return NextResponse.redirect(nextUrl, 302);
       const rewritten = new NextRequest(nextUrl, { method, headers, body });
       return forward(rewritten, nextUrl.pathname.replace(/^\/api\/v1\//, "").split("/"), attempt + 1);
     }
   }
 
   const outHeaders = new Headers();
-  const pass = ["content-type", "content-disposition", "cache-control", "etag", "retry-after", "x-ratelimit-limit", "x-ratelimit-remaining"];
+  const pass = ["content-type", "content-disposition", "cache-control", "content-security-policy", "x-content-type-options", "etag", "retry-after", "x-ratelimit-limit", "x-ratelimit-remaining"];
   for (const h of pass) {
     const v = response.headers.get(h);
     if (v) outHeaders.set(h, v);
   }
+  if (!outHeaders.has("content-security-policy")) outHeaders.set("content-security-policy", contentSecurityPolicy);
   outHeaders.set("X-Request-Id", requestId);
 
   console.log(`[proxy] ${method} /api/v1/${path} → ${response.status} ${Date.now() - started}ms`);

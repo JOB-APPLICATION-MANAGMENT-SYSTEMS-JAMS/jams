@@ -24,8 +24,11 @@ export function getQueryClient(): QueryClient {
   if (client) return client;
   client = new QueryClient({
     defaultOptions: {
-      queries: { staleTime: 60_000, retry: 1, refetchOnWindowFocus: false, throwOnError: false },
-      mutations: { retry: 0 },
+      // "always": the service worker answers from its saved copy, so a query must run even
+      // when the browser reports no network. Paused queries would show a skeleton forever,
+      // and a paused mutation a "Saving…" that never ends.
+      queries: { staleTime: 60_000, gcTime: 30 * 60_000, retry: 1, refetchOnWindowFocus: false, refetchOnReconnect: true, networkMode: "always", throwOnError: false },
+      mutations: { retry: 0, networkMode: "always" },
     },
     mutationCache: new MutationCache({
       onSuccess: (_data, _vars, _ctx, mutation) => {
@@ -54,6 +57,8 @@ export const qk = {
   auth: () => ["auth"] as const,
   me: () => ["auth", "me"] as const,
   profile: () => ["profile"] as const,
+  documents: () => ["autofill", "documents"] as const,
+  savedAnswers: () => ["autofill", "answers"] as const,
   completeness: () => ["profile", "completeness"] as const,
   applications: () => ["applications"] as const,
   applicationList: (params: unknown) => ["applications", "list", params] as const,

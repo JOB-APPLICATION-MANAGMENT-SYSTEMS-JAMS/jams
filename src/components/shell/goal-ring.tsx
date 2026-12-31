@@ -4,7 +4,6 @@
  * GoalRing / StreakMeter (§14.3), conic-gradient progress ring driven by a CSS
  * variable (no 60fps React re-renders). States: cold · warming · burning · blazing.
  */
-import * as React from "react";
 import { Flame } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Today } from "@/types";
@@ -30,8 +29,8 @@ export function GoalRing({ today, size = 56, showLabel = false, className }: { t
   const lit = today?.state && today.state !== "cold";
 
   return (
-    <div className={cn("flex items-center gap-3", className)}>
-      <div className="relative grid place-items-center" style={{ width: size, height: size }} title={showLabel ? `${today?.count ?? 0}/${today?.goal ?? 20} today` : undefined}>
+    <div className={cn("flex shrink-0 items-center gap-3", className)}>
+      <div className="relative grid shrink-0 place-items-center" style={{ width: size, height: size }} title={showLabel ? `${today?.count ?? 0}/${today?.goal ?? 20} today` : undefined}>
         <svg width={size} height={size} className="absolute inset-0 -rotate-90" aria-hidden style={{ filter: lit ? `drop-shadow(0 0 6px hsl(30 100% 60% / 0.35))` : undefined }}>
           <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="hsl(var(--line))" strokeWidth={stroke} />
           <circle

@@ -37,7 +37,7 @@ export default function OnboardingPage() {
       await saveGoal.mutateAsync().catch(() => undefined);
     }
     if (step === STEPS.length - 1) {
-      router.replace("/dashboard");
+      router.replace("/discover");
       return;
     }
     setStep((s) => s + 1);
@@ -116,11 +116,11 @@ export default function OnboardingPage() {
           )}
 
           <div className="mt-6 flex justify-between">
-            <Button variant="ghost" onClick={() => (step === 0 ? router.replace("/dashboard") : setStep((s) => s - 1))}>
+            <Button variant="ghost" onClick={() => (step === 0 ? router.replace("/discover") : setStep((s) => s - 1))}>
               {step === 0 ? "Skip" : "Back"}
             </Button>
             <Button onClick={next} disabled={saveProfile.isPending || saveGoal.isPending}>
-              {step === STEPS.length - 1 ? "Open dashboard" : "Continue"} <ArrowRight className="h-4 w-4" />
+              {step === STEPS.length - 1 ? "Find roles" : "Continue"} <ArrowRight className="h-4 w-4" />
             </Button>
           </div>
         </Card>

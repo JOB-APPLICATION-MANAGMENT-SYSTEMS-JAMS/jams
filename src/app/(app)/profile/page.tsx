@@ -345,7 +345,7 @@ export default function ProfilePage() {
           viewport instead of hiding at the end of the page. Portalled out of <main>,
           whose route-fade transform would otherwise become its containing block. */}
       <Portal>
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md lg:hidden">
+        <div className="fixed inset-x-0 bottom-[var(--tabbar)] z-20 border-t border-border bg-card/95 px-4 py-3 backdrop-blur-md lg:hidden">
           <Button className="w-full" onClick={() => save.mutate()} disabled={save.isPending}>
             <Save className="h-4 w-4" /> {save.isPending ? "Saving…" : "Save profile"}
           </Button>

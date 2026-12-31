@@ -86,8 +86,9 @@ export const STATUS_META: Record<string, StatusMeta> = {
   withdrawn: meta("Withdrawn", step.withdrawn, "bg-muted", "border-border"),
 };
 
-export function statusMeta(status: string): StatusMeta | undefined {
-  return STATUS_META[status];
-}
-
 export const BOARD_COLUMNS = ["saved", "applied", "viewed", "screen", "interview", "offer", "rejected", "ghosted"] as const;
+
+const BOARDS: Record<string, string> = { hn: "Hacker News", wwr: "We Work Remotely", remoteok: "Remote OK", arbeitnow: "Arbeitnow", remotive: "Remotive", greenhouse: "Greenhouse", lever: "Lever", ashby: "Ashby", jobicy: "Jobicy", manual: "Added by you", extension: "Browser extension" };
+
+/** The name people know a job board by. */
+export const boardName = (source: string): string => BOARDS[source] ?? source.charAt(0).toUpperCase() + source.slice(1);

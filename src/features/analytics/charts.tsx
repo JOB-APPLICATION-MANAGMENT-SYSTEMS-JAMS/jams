@@ -266,24 +266,3 @@ export function BreakdownTable({ items, emptyHint }: { items: BreakdownRow[]; em
     </div>
   );
 }
-
-/** Tiny sparkline for cards: ember stroke over a soft wash. */
-export function Sparkline({ values, color = "hsl(30 100% 60%)" }: { values: number[]; color?: string }) {
-  const uid = React.useId().replace(/:/g, "");
-  if (values.length < 2) return null;
-  const max = Math.max(...values);
-  const min = Math.min(...values);
-  const pts = values.map((v, i) => `${(i / (values.length - 1)) * 100},${30 - ((v - min) / Math.max(1, max - min)) * 26}`).join(" ");
-  return (
-    <svg viewBox="0 0 100 32" className="h-8 w-full" preserveAspectRatio="none" aria-hidden>
-      <defs>
-        <linearGradient id={`spark-${uid}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={color} stopOpacity="0.3" />
-          <stop offset="100%" stopColor={color} stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <polygon points={`0,32 ${pts} 100,32`} fill={`url(#spark-${uid})`} />
-      <polyline points={pts} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-    </svg>
-  );
-}

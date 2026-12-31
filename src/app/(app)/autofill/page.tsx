@@ -1,18 +1,19 @@
 "use client";
 
 /**
- * Autofill control centre (§35 / §19.3): the single editable home for what the
- * extension fills - application answers, pre-written replies for recurring exam
- * questions, and label aliases - plus the guardrails in plain words.
+ * Autofill control centre (§35 / §19.3): the one editable home for what the
+ * extension uses: files, remembered answers, personal details and own replies.
  */
 import * as React from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Save, ShieldCheck, Sparkles, Trash2, Upload } from "lucide-react";
 import { appFetch } from "@/lib/api";
 import { qk } from "@/lib/queries";
-import { Badge, Button, Card, Input, Label, Skeleton } from "@/components/ui/base";
+import { Button, Card, Input, Label, Skeleton } from "@/components/ui/base";
 import { ErrorState, InlineBanner } from "@/components/ui/feedback";
 import { Portal } from "@/components/ui/modal";
+import { FilesCard, readBase64, uploadDocument } from "@/components/autofill/files-card";
+import { SavedAnswersCard } from "@/components/autofill/saved-answers-card";
 import { toast } from "@/hooks/use-toast";
 
 type Profile = {
@@ -23,23 +24,28 @@ type Profile = {
 };
 type Schema = {
   fields: { key: string; aliases: string[]; value: string | null; visible: boolean }[];
-  guardrails: { never_fill: string[] };
-  confidence_policy: { auto_fill: number; fill_flagged: number };
 };
 type Answer = { match: string; answer: string };
 
 /** The exact questions job forms keep asking - grouped the way application forms lay them out. */
-const ANSWER_GROUPS: { title: string; keys: [string, string][] }[] = [
+const ANSWER_GROUPS: { title: string; note?: string; keys: [string, string][] }[] = [
   {
     title: "Basic info",
     keys: [
       ["first_name", "First name"],
       ["middle_name", "Middle name"],
       ["last_name", "Last name"],
+      ["preferred_name", "Preferred name"],
+      ["salutation", "Title (Mr, Ms, Dr…)"],
       ["date_of_birth", "Date of birth"],
       ["marital_status", "Marital status"],
       ["gender", "Gender"],
+      ["pronouns", "Pronouns"],
       ["nationality", "Nationality"],
+      ["state_of_origin", "State of origin"],
+      ["lga", "Local government area"],
+      ["languages", "Languages you speak"],
+      ["drivers_license", "Driver’s licence (Yes/No)"],
       ["religion", "Religion"],
       ["hobbies", "Hobbies / interests"],
       ["headline", "Headline"],
@@ -60,8 +66,12 @@ const ANSWER_GROUPS: { title: string; keys: [string, string][] }[] = [
     ],
   },
   {
-    title: "Work authorization",
+    title: "Work",
     keys: [
+      ["notice_period", "Notice period"],
+      ["start_date", "Earliest start date"],
+      ["work_mode", "Remote, hybrid or on-site"],
+      ["nysc", "NYSC status"],
       ["work_authorization", "Legally authorized to work (Yes/No)"],
       ["sponsorship", "Requires visa sponsorship (Yes/No)"],
       ["relocation", "Office / relocation answer"],
@@ -100,16 +110,26 @@ const ANSWER_GROUPS: { title: string; keys: [string, string][] }[] = [
     ],
   },
   {
+    title: "Equal opportunity questions",
+    note: "Leave these empty and the extension picks “prefer not to answer” where the form offers it.",
+    keys: [
+      ["veteran", "Military veteran (Yes/No)"],
+      ["disability", "Disability (Yes/No)"],
+      ["race", "Race / ethnicity"],
+      ["hispanic", "Hispanic or Latino (Yes/No)"],
+    ],
+  },
+  {
     title: "References",
     keys: [
-      ["referee1_name", "Referee 1 - name"],
-      ["referee1_email", "Referee 1 - email"],
-      ["referee1_phone", "Referee 1 - phone"],
-      ["referee1_address", "Referee 1 - address"],
-      ["referee2_name", "Referee 2 - name"],
-      ["referee2_email", "Referee 2 - email"],
-      ["referee2_phone", "Referee 2 - phone"],
-      ["referee2_address", "Referee 2 - address"],
+      ["referee1_name", "Referee 1 name"],
+      ["referee1_email", "Referee 1 email"],
+      ["referee1_phone", "Referee 1 phone"],
+      ["referee1_address", "Referee 1 address"],
+      ["referee2_name", "Referee 2 name"],
+      ["referee2_email", "Referee 2 email"],
+      ["referee2_phone", "Referee 2 phone"],
+      ["referee2_address", "Referee 2 address"],
     ],
   },
 ];
@@ -131,6 +151,7 @@ export default function AutofillPage() {
     staleTime: 60_000,
   });
 
+  const client = useQueryClient();
   const [ready, setReady] = React.useState(false);
   const [answers, setAnswers] = React.useState<Record<string, string>>({});
   const [links, setLinks] = React.useState<Record<string, string>>({});
@@ -175,18 +196,18 @@ export default function AutofillPage() {
       return appFetch("/profile", { method: "PUT", body: { identity, aliases }, _auth: true });
     },
     meta: { invalidates: [["profile"], ["autofill", "schema"], ["cvs"], ["jobs"], ["analytics"]], errorFallback: "Save failed" },
-    onSuccess: () => toast("Autofill details saved - the extension uses them on the next fill", "success"),
+    onSuccess: () => toast("Saved. The extension uses these on the next fill", "success"),
   });
 
   /* Resume → answers: parse on the server, fill the DRAFT here, human saves. */
   const upload = useMutation({
     mutationFn: async (file: File) => {
-      const base64 = await new Promise<string>((resolve, reject) => {
-        const fr = new FileReader();
-        fr.onload = () => resolve(String(fr.result).split(",")[1] ?? "");
-        fr.onerror = () => reject(new Error("Couldn’t read that file"));
-        fr.readAsDataURL(file);
-      });
+      const base64 = await readBase64(file);
+      // the same file is what the extension should attach, so keep it as well
+      uploadDocument("resume", file).then(
+        () => client.invalidateQueries({ queryKey: qk.documents() }),
+        () => toast("Your details were read, but the file itself was not kept. Add it under Files to attach.", "info")
+      );
       return appFetch<{ identity: Record<string, string> & { links?: Record<string, string> }; warnings: string[] }>("/autofill/parse-resume", {
         method: "POST",
         body: { filename: file.name, content_base64: base64 },
@@ -198,7 +219,7 @@ export default function AutofillPage() {
       setAnswers((a) => ({ ...a, ...rest }));
       if (importedLinks) setLinks((l) => ({ ...l, ...importedLinks }));
       const n = [...Object.values(rest), ...Object.values(importedLinks ?? {})].filter((v) => v && String(v).trim()).length;
-      toast(`Pulled ${n} detail(s) from ${file.name} - review below, then press Save.`, "success");
+      toast(`Read ${n} detail${n === 1 ? "" : "s"} from ${file.name}. Check them below, then press Save.`, "success");
       const notes = (data.warnings ?? []).join(" ");
       if (notes) toast(notes, "info");
     },
@@ -210,10 +231,10 @@ export default function AutofillPage() {
     e.target.value = ""; // allow re-picking the same file after a fix
     if (!file) return;
     if (!/\.(pdf|txt|md|rtf)$/i.test(file.name)) {
-      return toast("DOCX isn’t supported yet - export your resume as PDF or .txt and try again.", "error");
+      return toast("Only PDF and text files can be read. Add a Word file under Files to attach instead.", "error");
     }
-    if (file.size > 4 * 1024 * 1024) {
-      return toast("That resume is over 4 MB - export a smaller PDF and try again.", "error");
+    if (file.size > 3 * 1024 * 1024) {
+      return toast("That resume is over 3 MB. Export a smaller PDF and try again.", "error");
     }
     upload.mutate(file);
   };
@@ -222,39 +243,22 @@ export default function AutofillPage() {
   if (profile.error) return <ErrorState error={profile.error} onRetry={() => profile.refetch()} />;
 
   const aliasKeys = (schema.data?.fields ?? []).filter((f) => !f.key.startsWith("custom.")).map((f) => f.key);
-  const policy = schema.data?.confidence_policy;
-  const guardrails = schema.data?.guardrails?.never_fill ?? ["password", "credit_card", "ssn", "cvv"];
 
   return (
     <>
       {/* pb clears the phone-only save dock below */}
       <div className="grid gap-5 pb-24 xl:grid-cols-[1fr_320px] xl:pb-0">
         <div className="space-y-5">
-        {/* header explainer */}
-        <Card className="p-5">
-          <h2 className="font-display text-lg font-bold">What the extension fills - and what it refuses to</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Everything below flows straight into <strong>Fill this page</strong> in the JAMS Autofill extension. Edit it here, press Save, and the
-            next fill on any job form uses the new values.
-          </p>
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            <Badge tone="mint">≥ {Math.round((policy?.auto_fill ?? 0.85) * 100)}% fills green</Badge>
-            <Badge tone="amber">
-              {Math.round((policy?.fill_flagged ?? 0.55) * 100)}–{Math.round((policy?.auto_fill ?? 0.85) * 100)}% fills amber, flagged to review
-            </Badge>
-            <Badge>below that stays empty - never guessed</Badge>
-            <Badge tone="rose">never: {guardrails.join(", ")}</Badge>
-          </div>
-        </Card>
+        <FilesCard />
+        <SavedAnswersCard />
 
         {/* resume import */}
         <Card className="p-5">
-          <Section icon={<Upload className="h-4 w-4" />} title="Resume / CV - import into these answers" />
+          <Section icon={<Upload className="h-4 w-4" />} title="Fill these details from your resume" />
           <p className="-mt-2 mb-3 text-sm text-muted-foreground">
-            Upload your resume and we’ll read the details out of it - name, contact, links, education. Nothing is saved until you press
-            <strong> Save autofill details</strong> below, so you can review every field first.
+            JAMS reads your name, contact details, links and education out of it. Check them below, then press <strong>Save details</strong>.
           </p>
-          <Label htmlFor="resume-file">Choose your resume (PDF or .txt, up to 4 MB)</Label>
+          <Label htmlFor="resume-file">Choose your resume (PDF or text, up to 3 MB)</Label>
           <Input
             id="resume-file"
             type="file"
@@ -268,14 +272,14 @@ export default function AutofillPage() {
 
         {/* application answers */}
         <Card className="p-5">
-          <Section icon={<Sparkles className="h-4 w-4" />} title="Application answers" />
+          <Section icon={<Sparkles className="h-4 w-4" />} title="Your details" />
           <p className="-mt-2 mb-4 text-sm text-muted-foreground">
-            Fill what you want the extension to answer. Voluntary self-ID questions (e.g. gender) fill <em>only</em> from an answer you save here -
-            never inferred; anything left empty stays empty on the form.
+            Every answer here is used as written. Where something is missing, the extension makes a sensible guess and asks you to check it.
           </p>
           {ANSWER_GROUPS.map((g) => (
             <div key={g.title} className="mb-5 last:mb-0">
-              <h3 className="mb-2.5 text-xs font-bold uppercase tracking-wider text-muted-foreground">{g.title}</h3>
+              <h3 className="mb-2.5 text-sm font-semibold">{g.title}</h3>
+              {g.note && <p className="-mt-1.5 mb-2.5 text-xs text-muted-foreground">{g.note}</p>}
               <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {g.keys.map(([k, label]) => (
                   <Field key={k} label={label}>
@@ -296,16 +300,14 @@ export default function AutofillPage() {
 
         {/* custom Q&A */}
         <Card className="p-5">
-          <Section icon={<Plus className="h-4 w-4" />} title="Custom answers for recurring questions" />
+          <Section icon={<Plus className="h-4 w-4" />} title="Your own replies" />
           <p className="-mt-2 mb-3 text-sm text-muted-foreground">
-            Tired of typing the same reply? Write it once: if a form question <em>contains</em> your snippet, your answer is filled - verbatim, at
-            90% confidence. Example: contains <code className="rounded bg-muted px-1">how did you hear about this job</code> → answer{" "}
-            <code className="rounded bg-muted px-1">LinkedIn</code>.
+            When a question contains your words, your reply is used exactly as you wrote it. For example, <strong>how did you hear about this job</strong> → <strong>LinkedIn</strong>.
           </p>
           <div className="space-y-2">
             {custom.map((c, i) => (
               <div key={i} className="flex flex-wrap items-end gap-2">
-                <Field label="When the form asks contains…" className="min-w-[220px] flex-1">
+                <Field label="When the question contains" className="min-w-[220px] flex-1">
                   <Input
                     value={c.match}
                     placeholder="e.g. require sponsorship for employment visa"
@@ -328,22 +330,22 @@ export default function AutofillPage() {
                 </button>
               </div>
             ))}
-            {custom.length === 0 && <InlineBanner tone="info" title="No custom answers yet">Add one for any question you answer on every application.</InlineBanner>}
+            {custom.length === 0 && <InlineBanner tone="info" title="No replies yet">Add one for any question you answer on every application.</InlineBanner>}
           </div>
           <Button size="sm" variant="outline" className="mt-3" onClick={() => setCustom([...custom, { match: "", answer: "" }])}>
-            <Plus className="h-3.5 w-3.5" /> Add answer
+            <Plus className="h-3.5 w-3.5" /> Add reply
           </Button>
         </Card>
 
         {/* aliases */}
         <Card className="p-5">
-          <Section icon={<ShieldCheck className="h-4 w-4" />} title="Label aliases (teach the matcher your wording)" />
+          <Section icon={<ShieldCheck className="h-4 w-4" />} title="Other names for a field" />
           <p className="-mt-2 mb-3 text-sm text-muted-foreground">
-            Some forms use phrasing the matcher doesn’t know. Add comma-separated alternatives per key - they join the built-in aliases.
+            If a form uses a name the extension does not recognise, add it here. Separate several with commas.
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
             {aliasKeys.map((k) => (
-              <Field key={k} label={k.replace(/^(identity|posting)\./, "")}>
+              <Field key={k} label={k.replace(/^(identity|posting)\./, "").replace(/[_.]/g, " ")}>
                 <Input
                   value={aliasText[k] ?? ""}
                   placeholder="comma, separated, alternatives"
@@ -351,7 +353,7 @@ export default function AutofillPage() {
                 />
               </Field>
             ))}
-            {aliasKeys.length === 0 && <p className="text-sm text-muted-foreground">Schema unavailable - save still works, aliases will attach later.</p>}
+            {aliasKeys.length === 0 && <p className="text-sm text-muted-foreground">These could not be loaded. Everything else on this page still saves.</p>}
           </div>
         </Card>
       </div>
@@ -360,13 +362,12 @@ export default function AutofillPage() {
       <div className="space-y-5">
         <Card className="sticky top-24 p-5">
           <Button className="w-full" onClick={() => save.mutate()} disabled={save.isPending}>
-            <Save className="h-4 w-4" /> {save.isPending ? "Saving…" : "Save autofill details"}
+            <Save className="h-4 w-4" /> {save.isPending ? "Saving…" : "Save details"}
           </Button>
-          <ul className="mt-4 space-y-2 text-xs text-muted-foreground">
-            <li>· Voluntary self-ID questions are answered only from your own saved answer - never guessed.</li>
-            <li>· Passwords, card numbers, SSN and CVV are never touched.</li>
-            <li>· Resume, transcript and cover-letter files attach by hand.</li>
-            <li>· Nothing ever submits - you press Submit yourself.</li>
+          <ul className="mt-4 list-disc space-y-2 pl-4 text-xs text-muted-foreground">
+            <li>The extension fills the whole form, then shows you what it guessed.</li>
+            <li>Passwords, cards, BVN, NIN and codes are never filled or stored.</li>
+            <li>It never submits. You press apply yourself.</li>
           </ul>
         </Card>
         </div>
@@ -377,9 +378,9 @@ export default function AutofillPage() {
           Portalled out of <main>, whose route-fade transform would otherwise become
           its containing block. */}
       <Portal>
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 px-4 py-3 backdrop-blur-md xl:hidden">
+        <div className="fixed inset-x-0 bottom-[var(--tabbar)] z-20 border-t border-border bg-card/95 px-4 py-3 backdrop-blur-md xl:hidden">
           <Button className="w-full" onClick={() => save.mutate()} disabled={save.isPending}>
-            <Save className="h-4 w-4" /> {save.isPending ? "Saving…" : "Save autofill details"}
+            <Save className="h-4 w-4" /> {save.isPending ? "Saving…" : "Save details"}
           </Button>
         </div>
       </Portal>

@@ -62,7 +62,7 @@ export default function VictoryPage() {
           </div>
 
           <div className="mt-6 flex justify-center gap-3">
-            <Button onClick={() => router.push("/dashboard")}>Back to dashboard</Button>
+            <Button onClick={() => router.push("/discover")}>Back to Discover</Button>
             <Button variant="outline" onClick={() => setResult(null)}>
               Record another
             </Button>
@@ -75,7 +75,7 @@ export default function VictoryPage() {
           </span>
           <h1 className="font-display mt-4 text-3xl font-extrabold">I got a job</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Fires the victory takeover: confetti, campaign totals, and the tracker closes out (§23.1).
+            See what it took, and close the applications still open.
           </p>
 
           <div className="mx-auto mt-5 max-w-sm text-left">
@@ -94,7 +94,7 @@ export default function VictoryPage() {
             {celebrate.isPending ? "Recording…" : "Celebrate 🎉"}
           </Button>
 
-          <button onClick={() => router.push("/dashboard")} className="mt-4 block w-full text-xs text-muted-foreground hover:text-foreground">
+          <button onClick={() => router.push("/discover")} className="mt-4 block w-full text-xs text-muted-foreground hover:text-foreground">
             not yet, back to the hunt
           </button>
         </Card>

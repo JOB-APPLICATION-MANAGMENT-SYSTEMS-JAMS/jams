@@ -1,7 +1,6 @@
 "use client";
 
 /** Company record (§19.1): contacts, applications, notes, careers link. */
-import * as React from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ExternalLink, Mail, Users } from "lucide-react";

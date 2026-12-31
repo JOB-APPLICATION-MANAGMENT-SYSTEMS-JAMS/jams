@@ -13,7 +13,9 @@ export const config = {
 
 export function proxy(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
-  const token = req.cookies.get(COOKIE_NAMES.ACCESS_TOKEN)?.value;
+  // the access cookie lasts hours and the refresh cookie a month: with only the second
+  // one left, the first API call renews the first, so the person is still signed in
+  const token = req.cookies.get(COOKIE_NAMES.ACCESS_TOKEN)?.value ?? req.cookies.get(COOKIE_NAMES.REFRESH_TOKEN)?.value;
 
   if (isProtected(pathname) && !token) {
     const url = new URL("/auth/login", req.url);
@@ -21,7 +23,7 @@ export function proxy(req: NextRequest) {
     return NextResponse.redirect(url);
   }
   if ((pathname === "/auth/login" || pathname === "/auth/signup") && token) {
-    return NextResponse.redirect(new URL("/dashboard", req.url));
+    return NextResponse.redirect(new URL("/discover", req.url));
   }
   if (isPublic(pathname) || isProtected(pathname)) return NextResponse.next();
   // unknown single-segment slugs are treated as public (reference behaviour, kept)

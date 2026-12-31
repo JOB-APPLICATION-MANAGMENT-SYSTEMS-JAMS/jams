@@ -24,10 +24,20 @@ export function Providers({ children }: { children: React.ReactNode }) {
   React.useEffect(() => {
     if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
 
-    navigator.serviceWorker.register("/sw.js").catch((error: unknown) => {
+    navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).catch((error: unknown) => {
       console.error("Unable to register the JAMS service worker.", error);
     });
-  }, []);
+
+    // a slow answer arrived after its saved copy was shown, and it says something different
+    let last = 0;
+    const onMessage = (event: MessageEvent) => {
+      if (event.data?.type !== "jams:newer-data" || Date.now() - last < 10_000) return;
+      last = Date.now();
+      setTimeout(() => void client.invalidateQueries(), 400);
+    };
+    navigator.serviceWorker.addEventListener("message", onMessage);
+    return () => navigator.serviceWorker.removeEventListener("message", onMessage);
+  }, [client]);
 
   // route GROUP changed → flip the shutter while we render (adjust-during-render,
   // no setState-in-effect): the timer + input fast-forward live in the effect below

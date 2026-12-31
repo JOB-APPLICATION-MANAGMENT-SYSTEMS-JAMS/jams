@@ -72,7 +72,7 @@ export function PwaInstallDialog({ open, onClose }: { open: boolean; onClose: ()
         <div className="min-w-0 flex-1">
           <p className="font-display text-base font-bold">Download JAMS</p>
           <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-            Add JAMS to your device. Previously opened public professional portfolios can be viewed offline; private account information and actions stay online.
+            Open JAMS from your home screen like any other app. Your tracker, CVs and saved roles stay readable wherever you are.
           </p>
         </div>
         <button

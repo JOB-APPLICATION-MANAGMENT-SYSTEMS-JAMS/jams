@@ -1392,7 +1392,7 @@
   --surface: 0 0% 100%;
   --card: 0 0% 100%;
   --card-foreground: 210 17% 22%;
-  --muted-foreground: 213 11% 52%;
+  --muted-foreground: 213 13% 42%; /* 5.6:1 on white; the small captions use it */
   --border: 210 20% 92%;
   --input: 210 18% 90%;
   --secondary: 210 24% 96%;
@@ -1448,6 +1448,26 @@
 
   --background-rgb: 245 246 248;
   color-scheme: light;
+
+  /* room the phone tab bar takes at the bottom, for anything that docks above it */
+  --tabbar: 0px;
+}
+@media (max-width: 767px) {
+  :root {
+    --tabbar: calc(3.5rem + env(safe-area-inset-bottom));
+  }
+}
+/* installed app: no pull-to-refresh bounce or tap flash, and long presses select nothing in the chrome */
+@media (display-mode: standalone) {
+  html {
+    overscroll-behavior-y: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  header,
+  nav {
+    -webkit-user-select: none;
+    user-select: none;
+  }
 }
 
 .dark {

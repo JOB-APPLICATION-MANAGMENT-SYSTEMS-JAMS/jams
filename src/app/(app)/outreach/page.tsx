@@ -116,7 +116,7 @@ function OutreachPageInner() {
             <div>
               <Label>Linked application</Label>
               <Select value={appId} onChange={(e) => setAppId(e.target.value)}>
-                <option value=""> none (standalone pitch),</option>
+                <option value="">None, this is a new pitch</option>
                 {applications.data?.items.map((a) => (
                   <option key={a.id} value={a.id}>
                     {a.company_name} · {a.role_title}
@@ -127,7 +127,7 @@ function OutreachPageInner() {
             <div>
               <Label>Template</Label>
               <Select value={templateId} onChange={(e) => setTemplateId(e.target.value)}>
-                <option value=""> write from scratch,</option>
+                <option value="">Write from scratch</option>
                 {templates.data?.items.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.name} ({t.archetype})

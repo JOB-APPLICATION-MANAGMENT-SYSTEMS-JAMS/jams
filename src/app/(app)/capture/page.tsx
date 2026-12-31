@@ -83,7 +83,7 @@ function CapturePageInner() {
       <PageHeader
         eyebrow="Capture"
         title="Quick capture"
-        description="Paste a posting URL. JSON-LD, OpenGraph and text patterns are parsed server-side, and nothing is submitted until you say so."
+        description="Paste a link to a job posting. JAMS reads the details, and you check them before anything is saved."
       />
 
       <Card className="space-y-4 p-5">
@@ -99,11 +99,11 @@ function CapturePageInner() {
         </div>
 
         <div>
-          <Label>Page text (fallback if the site blocks fetching)</Label>
+          <Label>Text of the posting (only if the link does not work)</Label>
           <Textarea
             value={pageText}
             onChange={(e) => setPageText(e.target.value)}
-            placeholder="Right-click → View source, or paste the posting text here. Respect robots.txt, the server refuses to fetch disallowed URLs."
+            placeholder="Some sites do not let JAMS open the page. Copy the text of the posting and paste it here."
             className="min-h-[90px]"
           />
         </div>
@@ -207,8 +207,7 @@ function CapturePageInner() {
             <ClipboardPaste className="h-5 w-5" />
           </span>
           <p className="text-xs leading-relaxed text-muted-foreground">
-            No browser extension required: paste the URL, review the parse, confirm. Autofill mappings learned from past forms are applied
-            when you open the posting in the tracker.
+            With the JAMS browser extension you can save a posting from the page itself, and fill in its application form too.
           </p>
         </Card>
       )}

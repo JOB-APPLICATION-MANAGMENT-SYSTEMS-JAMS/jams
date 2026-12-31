@@ -119,14 +119,14 @@ export default function StreaksPage() {
               </Button>
             </div>
             <p className="text-[11px] text-muted-foreground">
-              freeze available: {t?.freeze_available ?? 0} · free tier keeps streaks honest (§23.1)
+              Freezes left: {t?.freeze_available ?? 0}. A freeze keeps your streak through one missed day.
             </p>
           </div>
         </div>
 
         {!t?.hit && t && (
           <InlineBanner tone="info" className="mt-4" title={`${t.remaining} to go`}>
-            Any effort counts, applications, pitches, and follow-ups all feed the ring.
+            Applications, pitches and follow-ups all count.
           </InlineBanner>
         )}
       </Card>

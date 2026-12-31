@@ -150,6 +150,8 @@ export default function ProblemsPage() {
           <ChevronDown className="pointer-events-none absolute right-2.5 h-3.5 w-3.5 text-[#7C8894]" />
         </label>
       </header>
+      {/* PROBLEMS is sample data until there is an API; nobody should turn up for one of these */}
+      <p className="mt-3 rounded-[10px] bg-[#FFF3E9] px-3 py-2 text-[12px] text-[#8A4310]">These are example jobs that show how the board will work. Applying does not contact anybody yet.</p>
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <Chip active={tab === "trade"} onClick={() => setTab("trade")}>

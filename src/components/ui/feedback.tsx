@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { Button, Card } from "./base";
 import { Modal } from "./modal";
 import { AlertTriangle, CheckCircle2, Inbox, Info, X } from "lucide-react";
+import { isNoAnswer } from "@/lib/api/error-utils";
 import { useToasts, type ToastItem } from "@/hooks/use-toast";
 
 export function EmptyState({ icon, title, description, action }: { icon?: React.ReactNode; title: string; description?: string; action?: React.ReactNode }) {
@@ -22,11 +23,12 @@ export function EmptyState({ icon, title, description, action }: { icon?: React.
 }
 
 export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
-  const message = error instanceof Error ? error.message : "Something went wrong";
+  const missing = isNoAnswer(error);
+  const message = missing ? "Try it again in a moment." : error instanceof Error ? error.message : "Something went wrong";
   return (
     <Card className="border-destructive/40 px-6 py-8 text-center">
-      <p className="font-display text-base font-semibold text-destructive">Couldn’t load this view</p>
-      <p className="mt-1 font-mono text-sm text-muted-foreground">{message}</p>
+      <p className={cn("font-display text-base font-semibold", !missing && "text-destructive")}>{missing ? "This hasn’t been saved on this device yet" : "Couldn’t load this"}</p>
+      <p className="mt-1 text-sm text-muted-foreground">{message}</p>
       {onRetry && (
         <Button variant="outline" size="sm" className="mt-4" onClick={onRetry}>
           Try again
@@ -95,7 +97,7 @@ export function ToastHost() {
   const items = useToasts();
   if (!items.length) return null;
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-4 z-[120] flex justify-center px-4">
+    <div className="pointer-events-none fixed inset-x-0 top-[max(1rem,env(safe-area-inset-top))] z-[120] flex justify-center px-4">
       {/* zero-height track: every toast lands at the same spot and overlays the
           previous card instead of pushing a column down the screen */}
       <div className="relative h-0 w-full max-w-[min(92vw,560px)]">

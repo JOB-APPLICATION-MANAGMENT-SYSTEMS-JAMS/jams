@@ -9,10 +9,18 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Topbar } from "@/components/shell/topbar";
 import { CommandPalette } from "@/components/shell/cmd-k";
+import { saveForLater } from "@/lib/saved";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const [paletteOpen, setPaletteOpen] = React.useState(false);
   const router = useRouter();
+
+  // once this screen has settled, keep the main ones on the device
+  React.useEffect(() => {
+    if (process.env.NODE_ENV !== "production") return;
+    const timer = setTimeout(() => void saveForLater().catch(() => null), 6000);
+    return () => clearTimeout(timer);
+  }, []);
 
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -55,7 +63,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <Topbar />
       <main
         data-dashboard-scroll-container
-        className="route-fade flex-1 px-3 py-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:px-5 sm:py-6 lg:px-8"
+        className="route-fade flex-1 px-3 py-5 pb-[calc(1.5rem+var(--tabbar))] sm:px-5 sm:pt-6 lg:px-8"
       >
         {children}
       </main>

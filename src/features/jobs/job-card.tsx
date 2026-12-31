@@ -6,7 +6,7 @@ import { useMutation } from "@tanstack/react-query";
 import { Check, ExternalLink, FileText, ThumbsDown, ThumbsUp, X } from "lucide-react";
 import { appFetch } from "@/lib/api";
 import { Badge, Button } from "@/components/ui/base";
-import { cn, fmt } from "@/lib/utils";
+import { boardName, cn, fmt } from "@/lib/utils";
 import type { JobPosting } from "@/types";
 import { toast } from "@/hooks/use-toast";
 
@@ -100,9 +100,7 @@ export function JobCard({
       </div>
 
       <div className="flex flex-wrap items-center gap-2 text-[11px]">
-        <Badge tone="neutral" className="capitalize">
-          {job.source}
-        </Badge>
+        <Badge tone="neutral">{boardName(job.source)}</Badge>
         {job.salary && (
           <Badge tone="azure">
             {job.salary.currency} {fmt.n(job.salary.min)}–{fmt.n(job.salary.max)}

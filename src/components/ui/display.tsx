@@ -140,20 +140,6 @@ export function Chip({
 }
 
 /* --------------------------------- Stat --------------------------------- */
-/** Label / value / hint in one block, used by victory totals, drawers and summaries. */
-export function Stat({ label, value, hint, className }: { label: React.ReactNode; value: React.ReactNode; hint?: React.ReactNode; className?: string }) {
-  return (
-    <div className={cn("rounded-xl border border-border bg-muted/40 px-3 py-2.5", className)}>
-      <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{label}</p>
-      <p className="hero-num mt-1 text-2xl text-foreground">{value}</p>
-      {hint && <p className="mt-0.5 text-[11px] text-muted-foreground">{hint}</p>}
-    </div>
-  );
-}
-
-export function Divider({ className }: { className?: string }) {
-  return <hr className={cn("divider-ember", className)} />;
-}
 
 /** Prev / numbered pages / next, plus a "showing x–y of z" line. Reused by every list view. */
 export function Pager({

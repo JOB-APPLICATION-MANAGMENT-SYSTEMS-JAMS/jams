@@ -18,10 +18,10 @@
     <form id="signin" class="pane">
       <p class="pane-title">Sign in</p>
       <div class="field">
-        <label for="api">Backend</label>
+        <label for="api">Server</label>
         <select id="api">
-          <option value="https://backend-v0-3aeu-omega.vercel.app/api/v1">Production</option>
-          <option value="http://localhost:8000/api/v1">Local (localhost:8000)</option>
+          <option value="https://backend-v0-3aeu-omega.vercel.app/api/v1">JAMS (online)</option>
+          <option value="http://localhost:8000/api/v1">This computer (localhost:8000)</option>
         </select>
       </div>
       <div class="field">
@@ -43,7 +43,7 @@
         </div>
       </div>
       <button id="login" class="primary" type="submit">Sign in</button>
-      <p class="fineprint">Your token stays in the extension - pages never see it.</p>
+      <p class="fineprint">Your sign-in stays in the extension. Pages never see it.</p>
       <p class="fineprint">No account yet? <button type="button" id="signup" class="linklike">Create one on the web</button></p>
     </form>
 
@@ -54,45 +54,23 @@
         <div class="avatar" id="avatar" aria-hidden="true">?</div>
         <div class="pinfo">
           <p class="pname" id="pname">Your profile</p>
-          <p class="pmeta" id="pmeta">loading…</p>
+          <p class="pmeta" id="pmeta">Loading…</p>
+          <p class="pmeta" id="presume"></p>
         </div>
-        <button id="edit" class="editbtn" type="button" title="Add or change the details autofill uses">✎ Edit</button>
+        <button id="edit" class="editbtn" type="button" title="Add or change the details autofill uses">Edit</button>
       </div>
 
       <!-- FILL -->
       <div class="section">
-        <p class="section-title">Fill this job form</p>
-        <button id="fill" class="primary big" type="button">
-          <span class="btn-label">Fill this page</span>
-        </button>
-        <p class="legend">
-          <span class="dot green"></span> confident &nbsp;·&nbsp;
-          <span class="dot amber"></span> review &nbsp;·&nbsp;
-          <span class="dot none"></span> skipped
-        </p>
-
-        <!-- per-field breakdown, grouped: filled vs skipped -->
-        <div id="breakdown" class="breakdown" hidden>
-          <div class="bgroup" id="group-filled" hidden>
-            <p class="btitle" id="filled-title">Filled</p>
-            <ul id="fills" class="fills"></ul>
-          </div>
-          <div class="bgroup" id="group-skipped" hidden>
-            <p class="btitle" id="skipped-title">Skipped</p>
-            <ul id="skips" class="fills"></ul>
-          </div>
-          <p class="bnote" id="bnote"></p>
-        </div>
-
+        <button id="fill" class="primary big" type="button"><span class="btn-label">Fill this page</span></button>
+        <p class="hint" id="fill-hint">Fills text, dropdowns, choices, your CV and a cover letter. You check it and press apply yourself.</p>
         <p id="result" role="status" aria-live="polite"></p>
-        <p class="hint files">📎 Resume, transcript &amp; cover-letter files attach by hand.</p>
       </div>
 
       <!-- SAVE -->
       <div class="section">
-        <p class="section-title">Add this job in one click</p>
         <button id="capture" class="secondary" type="button">Save this job to JAMS</button>
-        <label class="check"><input type="checkbox" id="draft" checked /> Also create an application draft (not submitted)</label>
+        <label class="check"><input type="checkbox" id="draft" checked /> Also start tracking the application</label>
       </div>
 
       <div class="row footer">

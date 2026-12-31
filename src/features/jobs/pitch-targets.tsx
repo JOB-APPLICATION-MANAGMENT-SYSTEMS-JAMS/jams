@@ -12,6 +12,7 @@ import * as React from "react";
 import { useMutation, useQuery, keepPreviousData } from "@tanstack/react-query";
 import { Building2, Copy, FileText, Globe, Mail, MapPin, Paperclip, Phone, RefreshCw, Rocket, Search, Send, Sparkles, Upload, X } from "lucide-react";
 import { appFetch } from "@/lib/api";
+import { qk } from "@/lib/queries";
 import { Badge, Button, Card, Combobox, Input, Label, Select, Skeleton, Textarea } from "@/components/ui/base";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
 import { AppPasswordHelp, AppPasswordLink } from "@/components/gmail-setup";
@@ -100,6 +101,9 @@ export function PitchTargets({ className }: { className?: string }) {
    * Worldwide catalog walk (~1,200 contact lists, 188 countries): starts a background
    * rescan and polls its progress. This is the 10,000-company button.
    */
+  const me = useQuery<{ settings: { manage_catalogue?: boolean } }>({ queryKey: qk.me(), queryFn: () => appFetch("/auth/me", { _auth: true }) });
+  const manages = me.data?.settings.manage_catalogue ?? false;
+
   const rescan = useMutation({
     mutationFn: (body: Record<string, unknown>) => appFetch<{ status: string }>("/pitch-targets/rescan", { method: "POST", body, _auth: true }),
     onSuccess: (state) => toast(state.status === "running" ? "Rescan already running: progress below" : "Rescan started", "info"),
@@ -302,7 +306,7 @@ export function PitchTargets({ className }: { className?: string }) {
           <Button variant="outline" size="sm" onClick={() => refresh.mutate()} disabled={refresh.isPending}>
             <RefreshCw className={cn("h-3.5 w-3.5", refresh.isPending && "animate-spin")} /> Rescan
           </Button>
-          {activeSector?.nationwide && (
+          {manages && activeSector?.nationwide && (
             <>
               <Button
                 variant="azure"

@@ -75,7 +75,7 @@ function AnalyticsPageInner() {
       a.download = format === "csv" ? "jams-applications.csv" : "jams-export.json";
       a.click();
       URL.revokeObjectURL(url);
-      toast("Export downloaded; lock-in is immoral (§31)", "success");
+      toast("Export downloaded", "success");
     } catch {
       toast("Export failed", "error");
     }
@@ -232,7 +232,7 @@ function AnalyticsPageInner() {
 
       <Card className="p-4">
         <p className="text-xs text-muted-foreground">
-          Export includes every table you own: profile, applications, events, CVs, templates, companies, outreach, streaks. No lock-in (§31).
+          Export includes every table you own: profile, applications, events, CVs, templates, companies, outreach, streaks.
         </p>
       </Card>
     </div>

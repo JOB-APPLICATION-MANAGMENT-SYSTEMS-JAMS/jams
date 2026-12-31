@@ -1,7 +1,6 @@
 "use client";
 
 /** Posting detail (§40.2): full JD + score explain + capture + CV suggestion. */
-import * as React from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useQuery, useMutation } from "@tanstack/react-query";

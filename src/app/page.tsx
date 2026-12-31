@@ -2,7 +2,7 @@
 
 /**
  * Splash (§40.2 `/`): brand letter-wave (reference's PreloadAnimation reborn in our
- * palette) held ~1.2s, then route by session: authenticated → /dashboard else /auth/login.
+ * palette) held ~0.7s, then route by session: authenticated → /discover else /auth/login.
  */
 import * as React from "react";
 import { useRouter } from "next/navigation";
@@ -20,16 +20,16 @@ export default function SplashPage() {
       let ok = false;
       try {
         const res = await fetch("/api/proxy/auth/me", { headers: { "X-Use-Auth": "true" } });
-        const json = await res.json().catch(() => null);
-        ok = res.ok && json?.status === "success";
+        // only a real "no" means signed out; a struggling server or network does not
+        ok = res.ok || res.status >= 500;
       } catch {
-        ok = false;
+        ok = true;
       }
-      const wait = Math.max(0, 1200 - (Date.now() - start));
+      const wait = Math.max(0, 700 - (Date.now() - start));
       setTimeout(() => {
         if (cancelled) return;
         setStatus(ok ? "ok" : "anon");
-        router.replace(ok ? "/dashboard" : "/auth/login");
+        router.replace(ok ? "/discover" : "/auth/login");
       }, wait);
     })();
     return () => {
@@ -61,7 +61,7 @@ export default function SplashPage() {
         </div>
         <div className="mx-auto mt-3 h-1 w-56 rounded-full bg-[image:var(--gradient-brand)]" />
         <p className="mt-4 font-mono text-sm tracking-wide text-muted-foreground">Job Application Management System</p>
-        <p className="mt-1 font-mono text-[11px] text-muted-foreground/70">{status === "checking" ? "restoring your session…" : "redirecting…"}</p>
+        <p className="mt-1 font-mono text-[11px] text-muted-foreground/70">{status === "anon" ? "Opening sign in…" : "Opening your workspace…"}</p>
       </div>
     </div>
   );

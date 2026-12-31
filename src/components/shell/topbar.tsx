@@ -6,8 +6,8 @@
  * A white 72px bar on the cool grey page: brand mark and wordmark at the left,
  * the four destinations as icon+label pairs with an orange underline for the
  * current one, a search field, then the orange Post action and the account
- * cluster at the right. On phones the destinations move to their own scrollable
- * row underneath, so a thumb can reach them without opening a drawer.
+ * cluster at the right. On phones the destinations become a tab bar along the
+ * bottom edge, where a thumb already is.
  */
 import * as React from "react";
 import Link from "next/link";
@@ -29,7 +29,6 @@ import {
   Search,
   Settings,
   User,
-  WifiOff,
 } from "lucide-react";
 import { ThemeToggle } from "./theme-toggle";
 import { qk } from "@/lib/queries";
@@ -37,6 +36,7 @@ import { appFetch } from "@/lib/api";
 import { clearSession } from "@/lib/api/session";
 import { cn } from "@/lib/utils";
 import { ConfirmDialog } from "@/components/ui/feedback";
+import { toast } from "@/hooks/use-toast";
 import { PwaInstallDialog } from "./pwa-install-dialog";
 
 const PRIMARY = [
@@ -56,18 +56,6 @@ export function Topbar() {
   const [confirmOut, setConfirmOut] = React.useState(false);
   const [installOpen, setInstallOpen] = React.useState(false);
   const [text, setText] = React.useState("");
-  const [online, setOnline] = React.useState(true);
-
-  React.useEffect(() => {
-    const update = () => setOnline(navigator.onLine);
-    update();
-    window.addEventListener("online", update);
-    window.addEventListener("offline", update);
-    return () => {
-      window.removeEventListener("online", update);
-      window.removeEventListener("offline", update);
-    };
-  }, []);
 
   const profile = useQuery<{ identity?: { full_name?: string; name?: string; headline?: string; location?: string } }>({
     queryKey: qk.profile(),
@@ -103,8 +91,12 @@ export function Topbar() {
   }, [accountOpen]);
 
   const logout = async () => {
-    await clearSession();
-    router.push("/auth/login");
+    try {
+      await clearSession();
+      router.push("/auth/login");
+    } catch {
+      toast("You are still signed in. Try again in a moment.", "error");
+    }
   };
 
   const search = (e: React.FormEvent) => {
@@ -113,21 +105,38 @@ export function Topbar() {
     router.push(q ? `/discover/roles?q=${encodeURIComponent(q)}` : "/discover/roles");
   };
 
-  const link = (item: (typeof PRIMARY)[number], onNavigate?: () => void) => {
+  const tab = (item: (typeof PRIMARY)[number]) => {
     const active = isActive(pathname, item.href);
     const Icon = item.icon;
     return (
       <Link
         key={item.href}
         href={item.href}
-        onClick={onNavigate}
+        aria-current={active ? "page" : undefined}
+        className={cn("flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[10.5px] font-semibold leading-none transition-colors", active ? "text-foreground" : "text-muted-foreground")}
+      >
+        <span className={cn("grid h-7 w-12 place-items-center rounded-full transition-colors duration-[var(--dur-2)]", active && "bg-primary/15 text-primary")}>
+          <Icon className="h-[19px] w-[19px]" strokeWidth={active ? 2.2 : 1.9} />
+        </span>
+        <span className="max-w-full truncate">{item.label}</span>
+      </Link>
+    );
+  };
+
+  const link = (item: (typeof PRIMARY)[number]) => {
+    const active = isActive(pathname, item.href);
+    const Icon = item.icon;
+    return (
+      <Link
+        key={item.href}
+        href={item.href}
         aria-current={active ? "page" : undefined}
         className={cn(
-          "relative flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap text-[12.5px] font-semibold leading-none transition-colors duration-[var(--dur-2)] md:h-[72px] md:text-[13px]",
+          "relative flex h-[72px] shrink-0 items-center gap-1.5 whitespace-nowrap text-[13px] font-semibold leading-none transition-colors duration-[var(--dur-2)]",
           active ? "text-foreground" : "text-[#6C7885] hover:text-foreground"
         )}
       >
-        <Icon className={cn("h-[15px] w-[15px] shrink-0", active ? "text-[#4A5560]" : "text-[#8C98A4]")} strokeWidth={1.9} />
+        <Icon className={cn("hidden h-[15px] w-[15px] shrink-0 lg:block", active ? "text-[#4A5560]" : "text-[#8C98A4]")} strokeWidth={1.9} />
         {item.label}
         <span
           aria-hidden
@@ -142,18 +151,18 @@ export function Topbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-30 border-b border-border bg-white">
-        <div className="mx-auto flex h-[72px] w-full max-w-[1080px] items-center gap-3 px-4 sm:px-6">
+      <header className="sticky top-0 z-30 border-b border-border bg-white pt-[env(safe-area-inset-top)]">
+        <div className="mx-auto flex h-14 md:h-[72px] w-full max-w-[1080px] items-center gap-3 px-4 sm:px-6">
           <Link href="/discover" className="flex shrink-0 items-center gap-2" aria-label="JAMS home">
             <Image src="/jams-logo.png" alt="" width={403} height={322} className="h-8 w-auto shrink-0" priority />
             <span className="text-[17px] font-extrabold leading-none tracking-[-0.035em]">JAMS</span>
           </Link>
 
-          <nav aria-label="Primary" className="ml-3 hidden items-stretch gap-6 md:flex">
+          <nav aria-label="Primary" className="ml-3 hidden shrink-0 items-stretch gap-4 md:flex lg:gap-6">
             {PRIMARY.map((item) => link(item))}
           </nav>
 
-          <form onSubmit={search} className="ml-auto hidden w-full max-w-[286px] items-center lg:flex" role="search">
+          <form onSubmit={search} className="ml-auto hidden min-w-0 max-w-[286px] flex-1 items-center lg:flex" role="search">
             <div className="relative w-full">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-[15px] w-[15px] -translate-y-1/2 text-[#9AA5B1]" strokeWidth={2} />
               <input
@@ -167,11 +176,9 @@ export function Topbar() {
           </form>
 
           <div className="ml-auto flex items-center gap-1 md:ml-3">
-            {!online && (
-              <span role="status" aria-label="Offline, read-only" title="Offline · read-only" className="inline-flex h-8 items-center gap-1 rounded-full border border-border px-2 text-[10px] font-semibold text-muted-foreground">
-                <WifiOff className="h-3 w-3" /><span className="hidden sm:inline">Offline · read-only</span>
-              </span>
-            )}
+            <Link href="/discover/roles" aria-label="Search" className="press grid h-10 w-10 place-items-center rounded-[10px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground lg:hidden">
+              <Search className="h-[18px] w-[18px]" strokeWidth={2} />
+            </Link>
             <Link
               href="/capture"
               className="press inline-flex h-9 items-center gap-1.5 rounded-[10px] bg-primary px-4 text-[12.5px] font-bold text-white shadow-[0_6px_16px_-10px_rgba(255,122,24,0.8)] transition hover:brightness-[0.97]"
@@ -198,10 +205,7 @@ export function Topbar() {
               title="Inbox and notifications"
               className="press hidden h-9 w-9 place-items-center rounded-[10px] text-[#5C6975] transition-colors hover:bg-muted hover:text-foreground sm:grid"
             >
-              <span className="relative">
-                <Bell className="h-[18px] w-[18px]" strokeWidth={1.9} />
-                <span className="absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-primary ring-2 ring-white" />
-              </span>
+              <Bell className="h-[18px] w-[18px]" strokeWidth={1.9} />
             </Link>
 
             <div className="relative ml-0.5">
@@ -270,12 +274,12 @@ export function Topbar() {
             </div>
           </div>
         </div>
-
-        {/* phones: the same destinations as a reachable row of their own */}
-        <nav aria-label="Primary" className="no-scrollbar fade-x flex items-center gap-5 overflow-x-auto px-4 pb-1.5 md:hidden">
-          {PRIMARY.map((item) => link(item))}
-        </nav>
       </header>
+
+      {/* phones: outside the header, so its height never depends on this */}
+      <nav aria-label="Primary" className="fixed inset-x-0 bottom-0 z-30 flex border-t border-border bg-white px-1 pb-[env(safe-area-inset-bottom)] md:hidden">
+        {PRIMARY.map((item) => tab(item))}
+      </nav>
 
       <ConfirmDialog
         open={confirmOut}

@@ -1,44 +1,49 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# JAMS web app
 
-## Getting Started
-
-First, run the development server:
+Next.js front end, installable PWA and browser extension for JAMS. The API lives in
+[backend_v0](https://github.com/JOB-APPLICATION-MANAGMENT-SYSTEMS-JAMS/backend_v0).
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
+pnpm dev        # http://localhost:3000, expects the API on http://localhost:8000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+| Variable | Where | Meaning |
+| --- | --- | --- |
+| `API_BASE_URL` | server | Address of the API. Production falls back to the deployed backend. |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+The browser only talks to this app. `/api/proxy/*` forwards to the API and adds the
+session from an http-only cookie, so page scripts never see a token.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Checks
 
-## Learn More
+```bash
+pnpm lint
+pnpm typecheck
+pnpm build
+pnpm test       # real Chromium; needs the build above
+```
 
-To learn more about Next.js, take a look at the following resources:
+`pnpm exec playwright-core install chromium` fetches the browser the tests use, or set
+`JAMS_BROWSER` to an existing one. By default they run against stand-in APIs; set
+`JAMS_API`, `JAMS_EMAIL` and `JAMS_PASSWORD` to use a running one.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Reading without a connection
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+`public/sw.js` keeps the pages and answers a signed-in person has seen, plus the main
+screens, on their device. It always asks the network first and falls back to the kept
+copy when there is no answer within four seconds. Signing in or out clears everything
+that was kept. Changes are never queued: a save that cannot reach the API says so.
 
-## JAMS offline access
+## Extension
 
-The production service worker keeps an offline HTML shell and a bounded cache of
-public Higher As portfolio and image responses. A portfolio at
-`/professionals/:id` can be viewed offline after it has loaded online. This view
-is stale and read-only; authenticated pages, contact details, credentials, and
-assessment activity are not cached. Reconnect to use account features.
+`extension/` is a Manifest V3 extension with no build step. Open `chrome://extensions`,
+turn on Developer mode, choose **Load unpacked** and select the folder. On an
+application form, press the JAMS button or Alt+Shift+J:
 
-## Deploy on Vercel
+1. it reads every field, including selects, radios, custom dropdowns and file inputs;
+2. `POST /autofill/plan` answers them from the profile, saved answers and careful guesses;
+3. it fills the form, attaches the résumé and cover letter, and lists what to check;
+4. confirmed answers are saved for the next form.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+It never presses the submit button.

@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Job Application for Frontend Engineer at Acme</title>
+    <script type="application/ld+json">
+      { "@context": "https://schema.org", "@type": "JobPosting", "title": "Frontend Engineer", "datePosted": "2026-12-20", "description": "<p>We use React and TypeScript.</p>", "hiringOrganization": { "@type": "Organization", "name": "Acme" }, "jobLocation": { "@type": "Place", "address": { "addressLocality": "Lagos", "addressCountry": "NG" } } }
+    </script>
+    <style>
+      body { font: 15px/1.5 system-ui, sans-serif; max-width: 640px; margin: 32px auto; padding: 0 16px; }
+      .field, fieldset { margin: 0 0 18px; }
+      label, legend, .q { display: block; font-weight: 600; margin-bottom: 4px; }
+      input[type="text"], input[type="email"], input[type="tel"], select, textarea { width: 100%; padding: 8px; box-sizing: border-box; }
+      .opt { font-weight: 400; display: block; }
+      .hide-native { position: absolute; opacity: 0; width: 1px; height: 1px; }
+      .trap { position: absolute; left: -9999px; }
+      .select__control { border: 1px solid #aaa; padding: 8px; display: flex; gap: 6px; }
+      .select__control input { border: 0; outline: 0; flex: 1; }
+      .menu { border: 1px solid #aaa; max-height: 160px; overflow: auto; background: #fff; }
+      .menu div { padding: 6px 8px; }
+      .required::after { content: " *"; color: #b00; }
+    </style>
+  </head>
+  <body>
+    <nav><input type="text" name="q" placeholder="Search jobs" /></nav>
+    <h1>Frontend Engineer</h1>
+    <form id="app" action="/submitted" method="post">
+      <h2>Your details</h2>
+      <div class="field"><label for="fn">First name *</label><input id="fn" name="first_name" type="text" required /></div>
+      <div class="field"><label for="em">Email *</label><input id="em" name="email" type="email" value="typed-by-hand@example.com" required /></div>
+      <div class="field"><label for="ph" class="required">Phone</label><input id="ph" name="phone" type="tel" /></div>
+      <div class="trap"><label for="hp">Website (leave empty)</label><input id="hp" name="website_hp" type="text" tabindex="-1" /></div>
+      <div class="field"><label for="pw">Create a password</label><input id="pw" name="password" type="password" /></div>
+
+      <div class="field">
+        <label for="country">Country</label>
+        <select id="country" name="country"><option value="">Select...</option><option>Ghana</option><option>Nigeria</option></select>
+      </div>
+
+      <!-- react-select: the value lives beside the input, options open on mousedown -->
+      <div class="field" id="school">
+        <label for="school-input">School *</label>
+        <div class="select__control"><span class="select__value"></span><input id="school-input" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-required="true" type="text" /></div>
+      </div>
+
+      <!-- typeahead: nothing to choose from until something is typed -->
+      <div class="field" id="loc">
+        <label for="loc-input">Location (city)</label>
+        <input id="loc-input" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="loc-list" type="text" placeholder="Start typing..." />
+        <div id="loc-list" role="listbox"></div>
+      </div>
+
+      <h2>Files</h2>
+      <div class="field"><span class="q">Resume/CV *</span><input class="hide-native" id="cv" name="resume" type="file" accept=".pdf,.docx" /><button type="button">Attach</button></div>
+      <div class="field"><span class="q">Cover letter</span><input class="hide-native" id="cl" name="cover_letter" type="file" /><button type="button">Attach</button></div>
+
+      <h2>Questions</h2>
+      <fieldset>
+        <legend>Are you legally authorized to work in Nigeria? *</legend>
+        <label class="opt"><input type="radio" name="auth" value="1" /> Yes</label>
+        <label class="opt"><input type="radio" name="auth" value="0" /> No</label>
+      </fieldset>
+      <div id="follow"></div>
+
+      <!-- choices drawn as type=submit buttons, as Ashby does -->
+      <div class="field" id="relocate">
+        <div class="q">Are you willing to relocate?</div>
+        <div><button aria-pressed="false">Yes</button> <button aria-pressed="false">No</button></div>
+      </div>
+
+      <div class="field">
+        <div class="q" id="vet-q">Veteran status</div>
+        <div role="radiogroup" aria-labelledby="vet-q">
+          <div role="radio" aria-checked="false" tabindex="0">I am not a protected veteran</div>
+          <div role="radio" aria-checked="false" tabindex="0">I am a protected veteran</div>
+          <div role="radio" aria-checked="false" tabindex="0">I don't wish to answer</div>
+        </div>
+      </div>
+
+      <fieldset>
+        <legend>Which of these have you used?</legend>
+        <label class="opt"><input type="checkbox" name="tools" /> React</label>
+        <label class="opt"><input type="checkbox" name="tools" /> Angular</label>
+        <label class="opt"><input type="checkbox" name="tools" /> TypeScript</label>
+      </fieldset>
+
+      <div class="field"><label for="why">Why do you want to work at Acme? *</label><textarea id="why" name="why" maxlength="500" required></textarea></div>
+      <fieldset>
+        <legend>Gender *</legend>
+        <label class="opt"><input type="radio" name="gender" required /> Male</label>
+        <label class="opt"><input type="radio" name="gender" required /> Female</label>
+      </fieldset>
+      <x-notice></x-notice>
+      <div class="field"><label class="opt"><input id="terms" type="checkbox" required /> I agree to the privacy policy</label></div>
+      <div class="field"><label class="opt"><input id="news" type="checkbox" /> Send me marketing emails</label></div>
+      <button type="submit" id="send">Submit application</button>
+    </form>
+    <footer><form action="/newsletter"><label for="nl">Email</label><input id="nl" type="email" name="newsletter" /></form></footer>
+
+    <script>
+      window.submits = 0;
+      document.addEventListener("submit", (e) => { window.submits++; e.preventDefault(); });
+
+      const menu = (options, onPick) => {
+        const m = document.createElement("div");
+        m.className = "menu";
+        m.setAttribute("role", "listbox");
+        for (const o of options) {
+          const d = document.createElement("div");
+          d.setAttribute("role", "option");
+          d.textContent = o;
+          d.addEventListener("click", () => onPick(o));
+          m.append(d);
+        }
+        return m;
+      };
+
+      // react-select behaviour
+      {
+        const box = document.querySelector("#school .select__control");
+        const input = document.querySelector("#school-input");
+        let open = null;
+        const close = () => { open?.remove(); open = null; input.setAttribute("aria-expanded", "false"); };
+        box.addEventListener("mousedown", () => {
+          if (open) return close();
+          open = menu(["Covenant University", "University of Ibadan", "University of Lagos", "Other"], (o) => {
+            const v = document.querySelector("#school .select__value");
+            v.className = "select__value select__single-value";
+            v.textContent = o;
+            close();
+          });
+          box.after(open);
+          input.setAttribute("aria-expanded", "true");
+        });
+        input.addEventListener("keydown", (e) => e.key === "Escape" && close());
+        input.addEventListener("blur", () => setTimeout(close, 50));
+      }
+      // async typeahead
+      {
+        const input = document.querySelector("#loc-input");
+        const list = document.querySelector("#loc-list");
+        input.addEventListener("input", () => {
+          const q = input.value.toLowerCase();
+          list.replaceChildren();
+          if (!q) return;
+          setTimeout(() => {
+            const hits = ["Lagos, Nigeria", "Lagos, Portugal", "Accra, Ghana"].filter((x) => x.toLowerCase().startsWith(q));
+            list.replaceChildren(...menu(hits, (o) => { input.value = o; list.replaceChildren(); window.pickedLocation = o; }).children);
+          }, 250);
+        });
+      }
+      // a follow-up that exists only after an answer
+      for (const r of document.querySelectorAll('[name="auth"]'))
+        r.addEventListener("change", () => {
+          document.querySelector("#follow").innerHTML = '<div class="field"><label for="np">Notice period *</label><select id="np" name="notice" required><option value="">Select</option><option>Immediately</option><option>1 month</option></select></div>';
+        });
+      for (const b of document.querySelectorAll("#relocate button"))
+        b.addEventListener("click", () => { for (const x of document.querySelectorAll("#relocate button")) x.setAttribute("aria-pressed", String(x === b)); });
+      for (const b of document.querySelectorAll('[role="radio"]'))
+        b.addEventListener("click", () => { for (const x of document.querySelectorAll('[role="radio"]')) x.setAttribute("aria-checked", String(x === b)); });
+
+      customElements.define("x-notice", class extends HTMLElement {
+        constructor() {
+          super();
+          this.attachShadow({ mode: "open" }).innerHTML = '<label for="sal">Salary expectation</label><input id="sal" type="text" />';
+        }
+      });
+    </script>
+  </body>
+</html>
