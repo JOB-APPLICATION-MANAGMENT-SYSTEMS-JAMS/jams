@@ -99,6 +99,9 @@ function LoginPageInner() {
         <div>
           <Label htmlFor="password">Password</Label>
           <PasswordInput id="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" />
+          <Link href="/auth/forgot" className="mt-2 block w-fit text-xs font-semibold text-accent hover:underline">
+            Forgot password?
+          </Link>
         </div>
         <Button type="submit" className="w-full" disabled={login.isPending}>
           <LogIn className="h-4 w-4" />

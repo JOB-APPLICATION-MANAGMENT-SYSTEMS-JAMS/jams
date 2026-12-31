@@ -80,6 +80,12 @@ test("pages are protected, and an uploaded file keeps its stricter policy", asyn
   assert.equal((await get("/api/proxy/file")).headers.get("content-security-policy"), "sandbox; default-src 'none'");
 });
 
+test("somebody who cannot sign in can ask for a new password and choose it", async () => {
+  // with an old session still in the browser too: that is no reason to be sent away
+  for (const cookie of ["", "jams_access=old; jams_refresh=r"])
+    for (const path of ["/auth/forgot", "/auth/reset?token=abc"]) assert.equal((await get(path, cookie)).status, 200, `${path} ${cookie}`);
+});
+
 test("signing in only ever leads back to this site", () => {
   for (const bad of [null, "", "//evil.example", "/\\evil.example", "https://evil.example", "javascript:alert(1)", "/\t/evil.example", "/auth/login"]) assert.equal(samePath(bad), "/discover", String(bad));
   assert.equal(samePath("/tracker?status=saved#top"), "/tracker?status=saved#top");
